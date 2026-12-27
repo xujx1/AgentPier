@@ -1,9 +1,7 @@
 name: agentpier
 services:
   pier:
-    build: .
-    image: agentpier-runtime:local
-    pull_policy: never
+    image: ghcr.io/xujx1/agentpier:v0.1.1@sha256:1f5ae32de97b239b438d5e2e9537fcd0f14920602394d301e510411aa6ef7f18
     platform: linux/amd64
     init: true
     environment:

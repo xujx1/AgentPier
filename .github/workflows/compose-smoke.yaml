@@ -1,0 +1,44 @@
+name: Anonymous Compose smoke test
+on:
+  push:
+    branches: [main]
+    paths: [compose.yaml, .github/workflows/compose-smoke.yaml]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Start with only compose.yaml and an empty Docker config
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG="$(mktemp -d)"
+          export COMPOSE_PROJECT_NAME=agentpier-smoke
+          git init -q source
+          git -C source fetch --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          mkdir clean
+          cd clean
+          git -C ../source show FETCH_HEAD:compose.yaml > compose.yaml
+          docker compose config --format json | python3 -c '
+          import json, sys
+          services = json.load(sys.stdin)["services"]
+          assert list(services) == ["pier"]
+          assert "build" not in services["pier"]
+          assert services["pier"]["image"].startswith("ghcr.io/xujx1/agentpier:v")
+          '
+          trap 'docker compose down --volumes' EXIT
+          docker compose up -d
+          cid=$(docker compose ps -q pier)
+          for attempt in {1..90}; do
+            if [ "$(docker inspect -f '{{.State.Health.Status}}' "$cid")" = healthy ]; then break; fi
+            sleep 2
+          done
+          test "$(docker inspect -f '{{.State.Health.Status}}' "$cid")" = healthy
+          docker compose ps
+          curl -fsS http://127.0.0.1:18787/ | grep 'AgentPier' >/dev/null
+          curl -fsS http://127.0.0.1:18787/manage.i18n.js -o "$RUNNER_TEMP/i18n.js"
+          git -C ../source show FETCH_HEAD:agentpier/manage.i18n.js | cmp - "$RUNNER_TEMP/i18n.js"
+          git -C ../source show FETCH_HEAD:tests/pipeline_container.py | docker compose exec -T pier python -

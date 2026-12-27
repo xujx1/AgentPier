@@ -1,0 +1,6 @@
+# Opt in to a local source build with -f compose.yaml -f compose.build.yaml.
+services:
+  pier:
+    image: agentpier-runtime:local
+    build: .
+    pull_policy: never

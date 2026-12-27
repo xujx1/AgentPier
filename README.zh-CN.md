@@ -44,23 +44,37 @@ flowchart TD
 
 **打开工作台不需要 Langfuse 密钥。** 空实例没有托管版本或评分。要上传 Skill、运行外部模型和回读云端评分，请配置自己的项目。
 
-准备本机 Docker Compose v2、Python 3.11+（含 pip）、Node.js 22+ 和 npm、curl、tar、shasum。镜像目标为 Linux amd64，其他架构需要相应的容器运行支持。首次准备会从公开软件仓库下载依赖、Temporal CLI 和 SmolLM2 模型，请先核对各自使用条件。命令在项目根目录执行。
+安装 Docker 和 Compose v2 后，将 [compose.yaml](compose.yaml) 保存到空目录，在该目录执行以下命令。如果已克隆仓库，在项目根目录执行即可。
+
+```sh
+docker compose up -d
+```
+
+Compose 会从 GHCR 匿名拉取 [v0.1.1 镜像](https://github.com/xujx1/AgentPier/pkgs/container/agentpier)，其中已包含 Temporal、Pi 和 SmolLM2 轻量模型。镜像适用于 Linux amd64，ARM 设备需启用 amd64 模拟支持。
+
+当 `docker compose ps` 显示 **healthy** 后，打开[管理工作台](http://127.0.0.1:18787/)。执行 `docker compose stop` 可停止服务并保留 runtime 和 vault 两个数据卷。
+
+> **请勿转发演示端口。** 默认工作台免登录，能访问该端口的进程可以管理任务、读取输入并使用已配置的服务。请保持默认的回环地址绑定。
+
+<details>
+<summary>可选开发环境与源码构建</summary>
+
+使用 MCP、配置脚本或参与开发需克隆仓库。脚本需要 Python 3.11+。自行构建镜像还需安装 pip、Node.js 22+、npm、curl、tar 和 shasum。
 
 ```sh
 git clone https://github.com/xujx1/AgentPier.git
 cd AgentPier
 sh scripts/prepare-runtime.sh
-docker compose build pier
-sh AgentPier-Docker.command --no-open
+docker compose -f compose.yaml -f compose.build.yaml up -d --build
 ```
 
-若访问模型或 Temporal 下载地址受限，可在运行准备脚本之前，把对应的 SmolLM2 GGUF 和解压后的 Linux amd64 Temporal CLI 分别放到 `.local/engine/assets/smol.gguf` 和 `.local/engine/assets/temporal`。版本、来源和 SHA-256 见 `scripts/prepare-runtime.sh`。脚本仍会验证两个文件，并从软件仓库安装 Python 和 Node 依赖。校验失败时请核对来源与版本。
+准备脚本会核验模型和 Temporal CLI 的文件摘要。若下载受限，可提前将对应的 GGUF 文件和解压后的 Linux amd64 Temporal CLI 分别放到 `.local/engine/assets/smol.gguf` 和 `.local/engine/assets/temporal`。脚本仍会从软件仓库下载安装 Python 和 Node 依赖。
 
-打开 [管理工作台](http://127.0.0.1:18787/)。此后 macOS 可双击 AgentPier-Docker.command。默认回环演示免登录，本机能访问端口的进程可以管理任务、读取输入和使用已配置的外部服务。请勿向共享网络转发演示端口。停止服务用 `docker compose stop pier`，保留 runtime 和 vault 两个卷。
+</details>
 
 ## 配置产品项目
 
-空实例可启动控制台。要托管和部署 Skill，需要支持 Skills 的独立 Langfuse 项目和本机 Langfuse CLI。在你的 Langfuse 项目设置中创建一对 API Keys。Public Key 和 Secret Key 只配置在部署环境。请勿把它们放入 Skill、源码、镜像或 Git。
+空实例可启动控制台。要托管和部署 Skill，请克隆仓库，安装 Python 3.11+ 和 Langfuse CLI，并准备支持 Skills 的独立 Langfuse 项目。在你的 Langfuse 项目设置中创建一对 API Keys。Public Key 和 Secret Key 只配置在部署环境。请勿把它们放入 Skill、源码、镜像或 Git。
 
 |变量|含义|
 |---|---|
@@ -122,7 +136,7 @@ python3 -m unittest discover -s tests
 docker compose exec -T pier python - < tests/pipeline_container.py
 ```
 
-使用 `sh tests/supervision.sh agentpier-runtime:local` 可在独立断网容器内验证 Temporal 和模型进程退出后的自动重启。该测试不连接已部署实例。私有工作空间部署见[网关配置](docs/workbench/platform.md)。
+使用 `sh tests/supervision.sh "$(docker compose images -q pier)"` 可在独立断网容器内验证 Temporal 和模型进程退出后的自动重启。该测试不连接已部署实例。私有工作空间部署见[网关配置](docs/workbench/platform.md)。
 
 移动端交互测试为 `node tests/review_ui.cjs`，需要 Chrome 和 Playwright Core。可用 PIER_PLAYWRIGHT 指定模块的绝对路径。测试使用内存接口，不读写线上项目。真实业务评估需要独立权限、数据和额度，不属于上述自检。
 

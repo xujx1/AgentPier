@@ -8,7 +8,7 @@ Build a Skill in Codex and give it an HTTP endpoint. Call it from your app, run 
 2. **Run and trace.** Send a request to `POST /tasks/{task_id}/run`. Temporal schedules the work. Choose Pi to run a Qwen model on Alibaba Cloud Model Studio (Bailian). Open the Langfuse trace to see which version ran.
 3. **Evaluate and upgrade.** Enable automatic scoring to chart verified scores over time. Save representative examples to a dataset, run two versions on the same inputs, and submit the candidate for review.
 
-One Docker Compose service runs the dashboard, Temporal, and Pi. The dashboard opens in English. Choose **中文** in the top right to switch to Simplified Chinese. Your browser remembers the selection. The dashboard opens in English. Choose **中文** in the top right to switch to Simplified Chinese. Your browser remembers the selection. The dashboard opens in English. Choose **中文** in the top right to switch to Simplified Chinese. Your browser remembers the selection.
+One Docker Compose service runs the dashboard, Temporal, and Pi. The dashboard opens in English. Choose **中文** in the top right to switch to Simplified Chinese. Your browser remembers the selection.
 
 [Quick start](#quick-start) · [Workflow](#workflow) · [Compare versions](#compare-versions) · [Apache-2.0](LICENSE) · [0.1.1](CHANGELOG.md)
 
@@ -42,25 +42,37 @@ flowchart TD
 
 **You can open the dashboard without API keys.** A fresh instance has no hosted Skills or scores. Connect your own Langfuse project to publish Skills and read scores. External inference also requires a model provider key.
 
-Install Docker with Compose v2, Python 3.11+ with pip, Node.js 22+ with npm, curl, tar, and shasum. The image targets Linux amd64. On other architectures, enable support for running amd64 containers. The preparation script downloads dependencies, the Temporal CLI, and a SmolLM2 model. Review their terms before downloading.
+With Docker and Compose v2, save [compose.yaml](compose.yaml) in an empty directory and run the command below there. If you cloned the repository, run it at the repository root.
+
+```sh
+docker compose up -d
+```
+
+Compose pulls the [v0.1.1 image](https://github.com/xujx1/AgentPier/pkgs/container/agentpier) from GHCR. It includes Temporal, Pi, and a small SmolLM2 model. The image targets Linux amd64. On ARM hosts, enable amd64 emulation.
+
+Once `docker compose ps` shows **healthy**, open the [dashboard](http://127.0.0.1:18787/). Use `docker compose stop` to keep your runtime and vault volumes.
+
+> **Keep the demo port private.** The dashboard requires no login. Any process that can reach the port can manage tasks, read inputs, and use configured services. Do not forward the port to a shared network.
+
+<details>
+<summary>Optional developer setup and source build</summary>
+
+Clone the repository for MCP, configuration scripts, or development. The scripts use Python 3.11+. Building the image locally also requires pip, Node.js 22+, npm, curl, tar, and shasum.
 
 ```sh
 git clone https://github.com/xujx1/AgentPier.git
 cd AgentPier
 sh scripts/prepare-runtime.sh
-docker compose build pier
-sh AgentPier-Docker.command --no-open
+docker compose -f compose.yaml -f compose.build.yaml up -d --build
 ```
 
-Open the [dashboard](http://127.0.0.1:18787/). On macOS, double-click `AgentPier-Docker.command` for subsequent starts. Run `docker compose stop pier` to stop the service and retain the runtime and vault volumes.
+The preparation script verifies the model and Temporal CLI against pinned digests. If downloads are restricted, place the verified GGUF at `.local/engine/assets/smol.gguf` and the extracted Linux amd64 CLI at `.local/engine/assets/temporal` before running the script. Python and Node packages still come from their registries.
 
-> **Keep the demo port private.** The default dashboard listens on loopback and requires no login. Any process that can reach the port can manage tasks, read inputs, and use configured services. Do not forward the port to a shared network.
-
-If downloads are restricted, place the SmolLM2 GGUF at `.local/engine/assets/smol.gguf` and the extracted Linux amd64 Temporal CLI at `.local/engine/assets/temporal` before running the preparation script. Check the versions, sources, and SHA-256 digests in `scripts/prepare-runtime.sh`. The script still verifies both files and installs Python and Node dependencies from their registries.
+</details>
 
 ## Connect Langfuse and Bailian
 
-To host and deploy Skills, install the Langfuse CLI on the host and create a dedicated Langfuse project with Skills support. Generate a key pair in the project settings. Keep the keys in your deployment environment, out of Skill bundles, source files, images, and Git.
+To host and deploy Skills, clone the repository, install Python 3.11+ and the Langfuse CLI on the host and create a dedicated Langfuse project with Skills support. Generate a key pair in the project settings. Keep the keys in your deployment environment, out of Skill bundles, source files, images, and Git.
 
 | Variable | Value |
 | --- | --- |
@@ -128,7 +140,7 @@ python3 -m unittest discover -s tests
 docker compose exec -T pier python - < tests/pipeline_container.py
 ```
 
-- **Process recovery.** Run `sh tests/supervision.sh agentpier-runtime:local` to verify that Temporal and the model process restart after an exit. The test uses an isolated container with networking disabled and leaves your running instance alone.
+- **Process recovery.** Run `sh tests/supervision.sh "$(docker compose images -q pier)"` to verify that Temporal and the model process restart after an exit. The test uses an isolated container with networking disabled and leaves your running instance alone.
 - **Mobile UI.** Run `node tests/review_ui.cjs` with Chrome and Playwright Core installed. Set `PIER_PLAYWRIGHT` to the module’s absolute path if needed. The test uses in-memory endpoints.
 - **Live evaluations.** These require separate authorization, data, and a call budget. The checks above do not run them.
 

@@ -12,7 +12,7 @@ fi
 export DOCKER_HOST="${DOCKER_HOST:-unix:///var/run/docker.sock}"
 case "$DOCKER_HOST" in unix:///*) ;; *) echo "仅支持本机 Docker 套接字" >&2; exit 1;; esac
 if ! docker compose -f "$PWD/compose.yaml" up -d --wait --wait-timeout 110; then
-  echo "启动未完成，请检查本机 Docker、镜像及两个配置卷。首次使用请先按 README.md 准备依赖并构建镜像。" >&2
+  echo "启动未完成，请检查本机 Docker、镜像及两个配置卷。首次启动需要能从 ghcr.io 拉取镜像。用 docker compose ps 查看状态。" >&2
   exit 1
 fi
 python3 scripts/chain.py --status
