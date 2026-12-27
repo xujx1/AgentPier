@@ -1,0 +1,39 @@
+name: Publish AgentPier image
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-image.yaml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency: agentpier-image
+
+jobs:
+  publish:
+    if: github.repository == 'xujx1/AgentPier' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      IMAGE: ghcr.io/xujx1/agentpier:v0.1.1
+    steps:
+      - name: Build and test the tagged public source
+        run: |
+          git init -q .
+          git fetch --depth=1 --no-tags https://github.com/xujx1/AgentPier.git "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          bash scripts/build-image.sh
+      - name: Publish tested image to GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          if docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
+            echo "Refusing to replace $IMAGE"
+            exit 1
+          fi
+          docker push "$IMAGE"
