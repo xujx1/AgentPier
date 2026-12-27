@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!agentpier/*.py
+!agentpier/model.mjs
+!agentpier/pi.mjs
+!.local/engine/assets/temporal
+!.local/engine/assets/wheels/*.whl
+!.local/engine/assets/node_modules/**
+!.local/engine/assets/package.json
+!.local/engine/assets/smol.gguf
+!agentpier/manage.*
+
+!.local/pi/node_modules/**
+
+!runtime/engine/linux-amd64.txt

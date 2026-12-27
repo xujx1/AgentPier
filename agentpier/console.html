@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="session" content="__SESSION__">
+<title>AgentPier · 任务控制台</title>
+<link rel="stylesheet" href="/console.css"><script src="/console.js" defer></script>
+</head>
+<body>
+<header><nav><div class="word"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#72e0c4"/><g stroke="#133748" stroke-width="2.4" stroke-linecap="round"><path d="M7 23 18 9l11 14M12 23h12M18 17v11"/></g></svg>AgentPier</div><span class="divider"></span><span>任务控制台</span><span id="health" class="health">正在连接</span></nav></header>
+<main>
+<section id="locked" hidden><h1>请从本机打开控制台</h1><p>启动 AgentPier 后，打开数据目录中的 console.html。该文件只供本机操作员使用。</p></section>
+<div id="app" hidden>
+<div class="intro"><div><h1>部署与运行</h1><p>选择托管版本，为任务生成独立的调用地址。</p></div><div class="meta" id="meta"></div></div>
+<div id="message" role="status" hidden></div>
+<div class="grid">
+<section>
+<div class="heading"><h2><i>1</i> 部署 Skill</h2><button id="add" class="plain">＋ 导入</button></div>
+<label for="package">版本库</label><select id="package"></select>
+<div id="digest" class="mono digest"></div>
+<div class="split"><div><label for="runner">执行节点</label><select id="runner"></select></div>
+<div><label for="attempts">最多尝试</label><select id="attempts"><option value="1">1 次</option><option value="2">2 次</option><option selected value="3">3 次</option><option value="4">4 次</option><option value="5">5 次</option></select></div></div>
+<label for="interval">触发方式</label><select id="interval"><option value="0">仅 HTTP 调用</option><option value="60">HTTP + 每分钟</option><option value="3600">HTTP + 每小时</option><option value="86400">HTTP + 每天</option></select>
+<div id="schedule" hidden><label for="scheduledUrl">定时任务目标 URL</label><input id="scheduledUrl" type="url" placeholder="https://example.org"><label for="scheduledInput">定时任务输入</label><input id="scheduledInput" placeholder="选填"></div>
+<button class="primary" id="deploy">创建任务</button>
+<p class="hint" id="modeHint"></p>
+</section>
+<section>
+<div class="heading"><h2><i>2</i> 调用任务</h2><button id="pause" class="plain" hidden>暂停定时</button></div>
+<label for="task">已部署任务</label><select id="task"></select>
+<div id="endpoint"><strong>POST</strong><code id="path">创建任务后显示调用地址</code><button id="copy" class="plain" disabled>复制地址</button></div>
+<div id="export" hidden>请妥善保管任务凭据，离开页面后无法再次查看。<button class="plain" id="credential">复制调用凭据</button></div>
+<label for="target">目标 URL</label><input id="target" type="url" value="https://example.org/guide" autocomplete="off">
+<label for="input">业务输入 <small>选填</small></label><input id="input" placeholder="例如，输入需要模型回答的问题">
+<button id="call" class="primary">运行任务 →</button>
+<p class="hint" id="taskHint"></p>
+</section>
+</div>
+<section class="history">
+<div class="heading"><h2>运行记录 <small id="count"></small></h2><button class="plain" id="refresh">刷新记录</button></div>
+<div class="activity">
+<div id="rows" aria-label="运行列表"></div>
+<aside><div class="heading"><b id="state">执行结果</b><button class="plain" id="retry" hidden>重试</button></div>
+<pre id="result" aria-live="polite">选择一条运行查看详情。</pre>
+<span id="trace"></span><div class="mono" id="rid"></div><div id="attemptLog"></div></aside>
+</div>
+</section>
+</div>
+</main>
+<dialog id="dialog"><div class="heading"><h2>导入 Skill</h2><button class="plain" id="close">关闭</button></div>
+<label for="source">来源</label><select id="source"><option value="upload">托管本地 ZIP</option><option value="github">GitHub 固定提交</option><option value="url">HTTPS 下载地址</option></select>
+<div id="upload"><label for="file">由 AgentPier 打包的 ZIP</label><input type="file" id="file" accept=".zip"></div>
+<div id="remote" hidden>
+<label for="name">Skill 名称</label><input id="name" autocomplete="off">
+<label for="originUrl">来源地址</label><input id="originUrl" type="url" placeholder="https://">
+<div id="github"><label for="commit">完整提交号</label><input id="commit"><label for="location">SKILL.md 路径</label><input id="location" placeholder="留空时下载仓库 ZIP"></div>
+<label for="format">文件类型</label><select id="format"><option value="zip">ZIP</option><option value="markdown">单个 SKILL.md</option></select>
+<label for="sha">下载文件的 SHA-256</label><input id="sha" autocomplete="off"></div>
+<label for="version">版本号</label><input id="version" value="1.0.0">
+<p class="hint" id="importHint">本地包写入托管端。远程包按摘要导入本实例，不自动执行。</p>
+<button class="primary" id="save">确认导入</button></dialog>
+</body></html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentPier · 运行控制台</title><link rel="stylesheet" href="/manage.css"><script src="/manage.js" defer></script><script src="/manage.eval.js" defer></script></head>
+<body>
+<div id="veil" data-act="menu"></div>
+<aside><div class="logo"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M3 28 22 2 18 28Z" fill="#6753e8"/><path d="m22 28 3-21 12 21Z" fill="#a196ff"/><path d="M1 31h38l-7 6H8Z" fill="#4637be"/></svg>AgentPier</div>
+<nav id="nav" aria-label="主导航"></nav><div class="sea" id="sea" aria-hidden="true"></div>
+<button class="server" data-act="page:env"><span class="grow"><span class="row"><span class="dot"></span><span id="online">连接中</span></span><small>运行环境</small></span><span id="serverArrow"></span></button></aside>
+<div class="shell"><header><div class="row crumbs" id="crumbs"></div><div class="tools" id="tools"></div></header><main id="main">
+<section id="offline" class="card" hidden><h1>工作台暂时不可用</h1><p id="reason" role="alert"></p><button id="retryDemo" class="primary">重新连接</button></section>
+<div id="message" role="status" hidden></div>
+<div id="app" hidden>
+<section id="evaluation" hidden></section>
+<section id="mcp" hidden>
+<div class="heading"><div><h1>MCP 接入</h1><p>从 Codex 发布 Skill，或选择文件直接上传。所有版本由 Langfuse 托管。</p></div><button id="refreshMcp">刷新发布记录</button></div>
+<div class="layout"><div class="side">
+<div class="card"><div class="row"><h2>从 Codex 上传 Skill</h2><span class="badge neutral">agentpier</span></div>
+<h3>1　打开 AgentPier 项目</h3><p>在 Codex 里使用项目工具 upload_skill，指定已审核的 Skill 目录和新版本号。</p>
+<h3>2　复制上传指令</h3><code id="sample">请用 agentpier 的 upload_skill 上传 examples/atlas-answer，版本为 1.3.0，发布到 AgentPier 专属 Langfuse 项目。</code>
+<button id="copySample">复制指令</button>
+<h3>3　核验发布结果</h3><p>Codex 返回版本编号后，刷新发布记录，点击「云端核验」逐文件比对。已部署的任务保持原版本。</p></div>
+<form class="card" id="publishFile"><h2>直接上传文件</h2><p>由 AgentPier发布到 Langfuse。请选择获准外发的 SKILL.md 或根目录含 SKILL.md 的文本 ZIP。</p>
+<label>Skill 文件<input id="skillFile" type="file" required accept=".md,.zip"></label>
+<label>发布版本<input required id="release" placeholder="例如 1.3.0" pattern="[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}"></label>
+<label class="confirm"><input type="checkbox" id="permit" required>已检查包内全部文件，确认可上传至 Langfuse</label>
+<button class="primary" id="submitFile">上传并核验</button></form></div>
+<div class="side"><div class="card"><h2>发布记录</h2><p id="mcpCount"></p><div id="published"></div></div>
+<div class="card" id="receipt" hidden aria-live="polite"><h2>云端核验通过</h2><p id="receiptName"></p><small>SHA-256</small><code id="receiptSha"></code><button id="seeVersion">查看此版本</button></div></div>
+</div></section>
+<section id="home">
+<div class="between head"><h1>工作台</h1><button id="start" class="action primary">新建任务</button></div>
+<div class="overview">
+<section class="panel trend" id="trend"></section>
+<section class="panel quick"><div class="between"><h2>常用任务</h2><button type="button" id="pins" class="icon" title="管理常用任务" aria-label="管理常用任务"></button></div><div id="quickList" class="quicklist"></div></section>
+</div>
+<section class="panel tablebox"><div class="between tabletop"><h2>最近运行</h2><div class="row"><button class="ghost" id="group">按模板</button><button id="all" class="link">全部记录</button></div></div><div id="recent"></div></section>
+</section>
+<section id="env" hidden><div class="between head"><h1>运行环境</h1><button class="action" id="refreshEnv">刷新状态</button></div><div class="settings"><div class="panel"><h2>平台服务</h2><div id="services"></div><button id="library" class="action">管理 Skill 版本</button></div></div></section>
+<section id="catalog" hidden>
+<div class="heading"><div><h1>Skill 版本库</h1><p id="catalogStatus" role="status"></p></div>
+<div class="actions"><button id="sync">刷新版本</button><button class="primary" id="goMcp">上传 Skill</button></div></div>
+<div id="skillFilters" class="filter between"></div><div id="skillCards" class="cards"></div>
+</section>
+<section id="tasks" hidden><div class="heading"><div><h1>任务管理</h1><p>使用独立调用地址，按任务管理触发方式。</p></div><button id="new" class="primary">＋ 新建任务</button></div><div id="taskFilters" class="filter between"></div><div id="taskList" class="panel tablebox"></div></section>
+<section id="runs" hidden><div class="heading"><div><h1>运行记录</h1><p>查看最近 200 次运行，按任务或运行编号检索。</p></div><button id="refresh">刷新记录</button></div><div class="card"><input id="filter" type="search" placeholder="搜索 Skill、状态或运行编号" aria-label="搜索运行"><div id="runFilters" class="filter between"></div><div id="records"></div></div></section>
+</div></main></div>
+<dialog id="drawer" class="sheet" aria-labelledby="dt"><div class="between dtop"><h2 id="dt"></h2><button id="x" class="icon" data-act="close" aria-label="关闭"></button></div><div class="dcontent" id="dc"></div><div id="df" class="dfoot"></div></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+<div hidden id="parking">
+<section id="skillSheet" hidden>
+<div class="item" id="skillIdentity"></div>
+<h3>Langfuse 版本</h3>
+<div id="releaseList" class="choices" aria-live="polite"></div>
+<div id="releaseInfo" hidden>
+<details id="bound"><summary id="boundCount"></summary><div class="actions" id="linked"></div></details>
+<div class="between filetools"><b id="selection"></b><div class="row"><button class="link" id="preview">预览文件</button><button class="link" id="download">下载 ZIP</button></div></div>
+<div id="contents" hidden><h3>包内文件</h3><pre id="files"></pre><h3>SKILL.md</h3><pre id="markdown"></pre><small>SHA-256</small><code id="digest"></code></div>
+<p>部署后任务固定使用所选版本，发布新版不会自动切换。</p>
+</div></section>
+<button id="deploy" class="action primary" disabled>部署此版本</button>
+<section id="settings" hidden><div class="heading"><div><h1 id="settingTitle">配置任务</h1><p id="pin"></p></div></div>
+<form class="card" id="config"><label>任务名称<input id="taskTitle" maxlength="80" required></label><h3>执行策略</h3><fieldset id="piSetup" hidden><legend>模型执行授权</legend><label><input type="checkbox" id="piEnabled"> 使用 Pi · qwen4-35b-a3b</label><div id="piDetails" hidden><p>仅允许以下数据集中的输入。三种触发共享额度，输入和 Skill 指令将发送到百炼，每次只尝试一次。</p><label>授权数据集<select id="piDataset"></select></label><label>总次数<input type="number" id="piBudget" min="1" max="100" value="1"></label><label>默认输入<select id="piSample"></select></label></div></fieldset><div class="split"><label>执行节点<select id="runner"></select></label><label>最多尝试次数<input id="attempts" type="number" min="1" max="5" value="3" required></label></div>
+<label>定时间隔（秒，0 表示仅手动和 API）<input type="number" min="0" max="31536000" id="interval" value="0" required></label>
+<h2>默认输入</h2><label>目标 URL<input type="url" id="url" placeholder="https://example.org" required></label><label>业务输入<textarea rows="3" id="input" placeholder="输入需要处理的问题或内容"></textarea></label>
+<div class="actions"><button id="save" class="primary">创建任务</button><button type="button" id="cancel">取消</button></div></form></section>
+<section id="task" hidden><div class="heading"><div><h1 id="taskName"></h1><p id="policy"></p></div><div class="actions"><button id="redeploy" hidden>重新部署</button><button id="edit">修改配置</button><button id="pause">暂停定时</button></div></div>
+<div class="layout"><div id="taskTabs" class="tabs row"></div><form id="execute" class="card"><p>本次输入仅用于这次运行，默认配置保持不变。</p><label>目标 URL<input type="url" id="target" required></label><label>本次输入<textarea rows="4" id="question"></textarea></label><label class="confirm" id="piConsent" hidden><input type="checkbox" id="piRun">本次使用 Pi · qwen4-35b-a3b，允许将当前 Skill、引用文件和输入发送至百炼</label><button id="call" class="primary">立即运行</button></form>
+<div id="taskApi" class="card"><h2>API 调用</h2><small>POST</small><code id="endpoint"></code><div class="actions"><button id="copy">复制地址</button><button id="copyKey" hidden>复制调用凭据</button></div><p id="tokenNote"></p><pre id="example"></pre></div><div id="taskHistory" hidden></div></div></section>
+<section id="detail" hidden><div class="heading"><div><h1 id="resultTitle">运行详情</h1><p id="runMeta"></p></div><div class="actions"><button id="again" hidden>重试</button><button id="toTask">查看任务</button><button id="back">运行记录</button></div></div>
+<div id="detailTabs" class="tabs row"></div><div class="layout"><div class="card" id="resultBlock"><div class="row"><h2>执行结果</h2><span id="outcome"></span></div><pre id="answer" class="answer"></pre><h3>请求参数</h3><pre id="request"></pre><h3>执行尝试</h3><div id="attemptLog"></div></div>
+<div class="card" id="traceBlock"><div class="row"><h2>Langfuse</h2><span id="cloud"></span></div><small>Trace ID</small><code id="rid"></code><div class="actions"><button id="copyTrace">复制编号</button><button id="readback">重新核验</button></div><div id="spans"></div><a id="lf" target="_blank" rel="noreferrer">打开 Langfuse</a></div></div></section>
+</div></body></html>

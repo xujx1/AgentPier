@@ -1,0 +1,12 @@
+{
+  "dependencies": {
+    "@node-llama-cpp/linux-x64": "3.22.5",
+    "node-linux-x64": "24.16.0",
+    "node-llama-cpp": "3.22.5"
+  },
+  "name": "agentpier-local-engine",
+  "private": true,
+  "overrides": {
+    "tar": "8.2.2"
+  }
+}

@@ -1,0 +1,32 @@
+name: agentpier
+services:
+  pier:
+    build: .
+    image: agentpier-runtime:local
+    pull_policy: never
+    platform: linux/amd64
+    init: true
+    environment:
+      AGENTPIER_LOCAL_DEMO: "1"
+      AGENTPIER_PORT: "${AGENTPIER_PORT:-18787}"
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${AGENTPIER_PORT:-18787}:8787"
+    volumes:
+      - runtime:/data
+      - vault:/vault
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=128m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 25s
+    healthcheck:
+      test: ["CMD", "python", "-m", "agentpier.box", "health"]
+      interval: 8s
+      timeout: 20s
+      start_period: 60s
+      retries: 4
+volumes:
+  runtime:
+  vault:

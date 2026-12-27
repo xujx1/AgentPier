@@ -1,0 +1,10 @@
+# Optional overlay for a private gateway that isolates reviewer sessions.
+services:
+  pier:
+    environment:
+      AGENTPIER_REVIEW_FILE: /run/secrets/pier_review
+    secrets:
+      - pier_review
+secrets:
+  pier_review:
+    file: ${AGENTPIER_REVIEW_FILE:?Set independent reviewer secret file}

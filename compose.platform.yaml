@@ -1,0 +1,15 @@
+services:
+  pier:
+    environment:
+      AGENTPIER_LOCAL_DEMO: "0"
+      AGENTPIER_PLATFORM_ORIGIN: ${AGENTPIER_PLATFORM_ORIGIN:?Set private HTTPS origin}
+      AGENTPIER_GATEWAY_FILE: /run/secrets/pier_gateway
+      AGENTPIER_PUBLISH_FILE: /run/secrets/pier_publish
+    secrets:
+      - pier_gateway
+      - pier_publish
+secrets:
+  pier_gateway:
+    file: ${AGENTPIER_GATEWAY_FILE:?Set gateway secret file}
+  pier_publish:
+    file: ${AGENTPIER_PUBLISH_FILE:?Set publisher secret file}

@@ -1,0 +1,4 @@
+[mcp_servers.agentpier]
+command = "sh"
+args = ["scripts/mcp.sh"]
+tool_timeout_sec = 90
