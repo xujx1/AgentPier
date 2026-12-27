@@ -10,7 +10,7 @@ Build a Skill in Codex and give it an HTTP endpoint. Call it from your app, run 
 
 One Docker Compose service runs the dashboard, Temporal, and Pi. The dashboard opens in English. Choose **中文** in the top right to switch to Simplified Chinese. Your browser remembers the selection. The dashboard opens in English. Choose **中文** in the top right to switch to Simplified Chinese. Your browser remembers the selection. The dashboard opens in English. Choose **中文** in the top right to switch to Simplified Chinese. Your browser remembers the selection.
 
-[Quick start](#quick-start) · [Workflow](#workflow) · [Compare versions](#compare-versions) · [Apache-2.0](LICENSE) · [0.1.0](CHANGELOG.md)
+[Quick start](#quick-start) · [Workflow](#workflow) · [Compare versions](#compare-versions) · [Apache-2.0](LICENSE) · [0.1.1](CHANGELOG.md)
 
 ![Dashboard showing run volume, frequently used tasks, trigger types, and the version used for each run](docs/images/overview-en.png)
 

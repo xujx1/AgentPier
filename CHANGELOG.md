@@ -1,4 +1,18 @@
-# 版本记录
+# Changelog · 版本记录
+
+## 0.1.1
+
+### English
+
+- The dashboard and standalone task console now open in English. Choose **中文** or **English** in the header to switch languages. The browser remembers your choice.
+- Navigation, forms, charts, and review controls follow the selected language. Task names, dataset samples, and model outputs keep their original text.
+- The [English README](README.md) and [Chinese README](README.zh-CN.md) link to each other and show the dashboard, score trends, and experiment results in the corresponding language.
+
+### 简体中文
+
+- 工作台和独立任务控制台默认使用英文。点击右上角的 **中文** 或 **English** 即可切换语言，浏览器会记住选择。
+- 导航、表单、图表和审核操作随语言切换。任务名称、数据集样本和模型输出保留原文。
+- [英文 README](README.md) 和 [中文 README](README.zh-CN.md) 可双向切换，各自展示对应语言的工作台、评分趋势和对照实验截图。
 
 ## 0.1.0
 
