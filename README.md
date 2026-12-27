@@ -8,13 +8,13 @@ Build a Skill in Codex and give it an HTTP endpoint. Call it from your app, run 
 2. **Run and trace.** Send a request to `POST /tasks/{task_id}/run`. Temporal schedules the work. Choose Pi to run a Qwen model on Alibaba Cloud Model Studio (Bailian). Open the Langfuse trace to see which version ran.
 3. **Evaluate and upgrade.** Enable automatic scoring to chart verified scores over time. Save representative examples to a dataset, run two versions on the same inputs, and submit the candidate for review.
 
-One Docker Compose service runs the dashboard, Temporal, and Pi.
+One Docker Compose service runs the dashboard, Temporal, and Pi. The dashboard opens in English. Choose **中文** in the top right to switch to Simplified Chinese. Your browser remembers the selection. The dashboard opens in English. Choose **中文** in the top right to switch to Simplified Chinese. Your browser remembers the selection. The dashboard opens in English. Choose **中文** in the top right to switch to Simplified Chinese. Your browser remembers the selection.
 
 [Quick start](#quick-start) · [Workflow](#workflow) · [Compare versions](#compare-versions) · [Apache-2.0](LICENSE) · [0.1.0](CHANGELOG.md)
 
-![Dashboard showing run volume, frequently used tasks, trigger types, and the version used for each run](docs/images/overview.png)
+![Dashboard showing run volume, frequently used tasks, trigger types, and the version used for each run](docs/images/overview-en.png)
 
-> The screenshots show the Chinese interface with synthetic data. The scores illustrate how to read the charts.
+> These screenshots use synthetic data. The scores illustrate how to read the charts.
 
 ## Workflow
 
@@ -111,11 +111,11 @@ Ask Codex to publish the example. If version `1.0.0` already exists, inspect the
 
 A run can finish successfully and still give the wrong answer. The dashboard reads Scores back from Langfuse and plots only verified values. The live chart aggregates scores by day. The experiment view shows each example separately.
 
-![Score trends for a pinned Skill version with drill-down to individual examples](docs/images/scores.png)
+![Score trends for a pinned Skill version with drill-down to individual examples](docs/images/scores-en.png)
 
 Select examples on the scoring page, check their reference answers, and mark critical cases before sending them to Langfuse. Run the baseline and candidate against the same Dataset. Each experiment batch needs its own approval and call budget. The experiment sends model details and samples to external services.
 
-![Baseline and candidate hit rates, verified score counts, and side-by-side outputs for each example](docs/images/experiment.png)
+![Baseline and candidate hit rates, verified score counts, and side-by-side outputs for each example](docs/images/experiment-en.png)
 
 A candidate qualifies for review when all runs finish successfully, all scores are present, the hit rate is at least 80% and matches or beats the baseline, and no critical example regresses.
 

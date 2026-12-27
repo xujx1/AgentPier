@@ -41,6 +41,7 @@ class Handler(BaseHTTPRequestHandler):
                 "/manage.js": ("manage.js", "text/javascript"),
                 "/manage.css": ("manage.css", "text/css"),
             }
+        pages["/manage.i18n.js"] = ("manage.i18n.js", "text/javascript")
         unlock = (
             not getattr(ui, "docker", False)
             and self.command == "POST"

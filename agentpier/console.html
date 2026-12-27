@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="session" content="__SESSION__">
 <title>AgentPier · 任务控制台</title>
-<link rel="stylesheet" href="/console.css"><script src="/console.js" defer></script>
+<link rel="stylesheet" href="/console.css"><script src="/manage.i18n.js" defer></script><script src="/console.js" defer></script>
 </head>
 <body>
-<header><nav><div class="word"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#72e0c4"/><g stroke="#133748" stroke-width="2.4" stroke-linecap="round"><path d="M7 23 18 9l11 14M12 23h12M18 17v11"/></g></svg>AgentPier</div><span class="divider"></span><span>任务控制台</span><span id="health" class="health">正在连接</span></nav></header>
+<header><nav><div class="word"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#72e0c4"/><g stroke="#133748" stroke-width="2.4" stroke-linecap="round"><path d="M7 23 18 9l11 14M12 23h12M18 17v11"/></g></svg>AgentPier</div><span class="divider"></span><span>任务控制台</span><span id="health" class="health">正在连接</span><button type="button" id="language" class="language"></button></nav></header>
 <main>
 <section id="locked" hidden><h1>请从本机打开控制台</h1><p>启动 AgentPier 后，打开数据目录中的 console.html。该文件只供本机操作员使用。</p></section>
 <div id="app" hidden>

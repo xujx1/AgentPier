@@ -142,3 +142,12 @@ input[type=file]{padding:7px}
 
 }
 #evaluation .rail>div{min-width:0} #evaluation select{max-width:100%}#evaluation .row.flow{flex-wrap:wrap} #evaluation .eval-filter{border:1px solid var(--line);width:auto;max-width:240px;padding:6px;font-size:12px;margin:0}#evaluation td .link{max-width:320px;white-space:normal;text-align:left} #evaluation .eTable td{max-width:340px;overflow:hidden;text-overflow:ellipsis}#evaluation .panel.box{background:#fff} #evaluation .tile.lav{background:#eeebff;color:var(--purple)} #evaluation .panel.box .nums strong{font-size:26px} @media(max-width:680px){#evaluation .panel.box .nums strong{font-size:19px}#evaluation .nums>div{min-width:0;overflow-wrap:anywhere}}
+
+/* The language switch remains reachable when the sidebar collapses. */
+.language{min-width:48px;height:32px;padding:0 9px;font-size:13px;color:#5444c8;border:1px solid #dedcf4;background:#faf9ff}
+.language:hover{background:#eeebff}
+.crumbs{min-width:0}
+.crumbs b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tools{flex-shrink:0}
+@media(max-width:950px){.crumbs .hide-xs{display:none}}
+@media(max-width:620px){.tools{gap:4px}.language{padding:0 6px}.crumbs{gap:4px}header{gap:4px}}

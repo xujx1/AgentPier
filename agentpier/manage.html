@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AgentPier · 运行控制台</title><link rel="stylesheet" href="/manage.css"><script src="/manage.js" defer></script><script src="/manage.eval.js" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentPier · 运行控制台</title><link rel="stylesheet" href="/manage.css"><script src="/manage.i18n.js" defer></script><script src="/manage.js" defer></script><script src="/manage.eval.js" defer></script></head>
 <body>
 <div id="veil" data-act="menu"></div>
 <aside><div class="logo"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M3 28 22 2 18 28Z" fill="#6753e8"/><path d="m22 28 3-21 12 21Z" fill="#a196ff"/><path d="M1 31h38l-7 6H8Z" fill="#4637be"/></svg>AgentPier</div>
 <nav id="nav" aria-label="主导航"></nav><div class="sea" id="sea" aria-hidden="true"></div>
 <button class="server" data-act="page:env"><span class="grow"><span class="row"><span class="dot"></span><span id="online">连接中</span></span><small>运行环境</small></span><span id="serverArrow"></span></button></aside>
-<div class="shell"><header><div class="row crumbs" id="crumbs"></div><div class="tools" id="tools"></div></header><main id="main">
+<div class="shell"><header><div class="row crumbs" id="crumbs"></div><div class="tools"><div class="tools" id="tools"></div><button type="button" id="language" class="language"></button></div></header><main id="main">
 <section id="offline" class="card" hidden><h1>工作台暂时不可用</h1><p id="reason" role="alert"></p><button id="retryDemo" class="primary">重新连接</button></section>
 <div id="message" role="status" hidden></div>
 <div id="app" hidden>

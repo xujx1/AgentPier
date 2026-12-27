@@ -1,9 +1,12 @@
 'use strict'
+bindLanguage(changeLanguage)
 const $=id=>document.getElementById(id), el=(tag,text,cls='')=>{let x=document.createElement(tag);x.textContent=text;x.className=cls;return x}
 const keys=new Map()
 const consoleHeaders={'X-AgentPier-Console':'1'}
-const names={succeeded:'成功',failed:'失败',running:'执行中',dispatch:'派发中',queued:'排队中',expired:'已超时',error:'异常',pending:'待上报',sent:'已发送',off:'未开启'}
-const stamp=t=>t?new Date(t*1000).toLocaleString('zh-CN',{hour12:false}):'—'
+const names = {}
+function labelNames(){Object.assign(names, {succeeded:tr('成功'),failed:tr('失败'),running:tr('执行中'),dispatch:tr('派发中'),queued:tr('排队中'),expired:tr('已超时'),error:tr('异常'),pending:tr('待上报'),sent:tr('已发送'),off:tr('未开启')})}
+labelNames()
+const stamp=t=>t?new Date(t*1000).toLocaleString(locale,{hour12:false}):'—'
 let overview,info,tasks=[],runs=[],nodes=[],installed=[],defaults={},active,pin,editing,view,rid,timer,watch=0
 const text=(id,v)=>{$(id).textContent=v},val=id=>$(id).value.trim(),badge=(s,style='')=>el('span',s,'badge '+style)
 function notify(msg,error=false){if(drawer.open){toast(msg);return}$('message').hidden=false;$('message').className=error?'error':'';text('message',msg)}
@@ -27,8 +30,8 @@ async function api(path,body,nonce){
  if(body)headers['Content-Type']='application/json'
  if(nonce)headers['Idempotency-Key']=nonce
  const r=await fetch(path,{headers,method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,cache:'no-store'})
- if(!r.ok&&path==='/console/evaluation'&&r.status===400)throw Error('请核对样本格式、授权范围和实验状态。')
- if(!r.ok)throw Error(({400:'请核对网址、配置和摘要。运行期间不能修改重试上限。',401:'工作空间未启用。',403:'请求被拒绝，请从平台工作台访问。',409:'版本或请求冲突，请刷新核对。',503:'外部连接暂时不可用，请检查服务后重试。'})[r.status]||'请求未完成，请刷新重试。')
+ if(!r.ok&&path==='/console/evaluation'&&r.status===400)throw Error(tr('请核对样本格式、授权范围和实验状态。'))
+ if(!r.ok)throw Error(({400:tr('请核对网址、配置和摘要。运行期间不能修改重试上限。'),401:tr('工作空间未启用。'),403:tr('请求被拒绝，请从平台工作台访问。'),409:tr('版本或请求冲突，请刷新核对。'),503:tr('外部连接暂时不可用，请检查服务后重试。')})[r.status]||tr('请求未完成，请刷新重试。'))
  return r.json()
 }
 
@@ -61,13 +64,18 @@ const ic=(key,size=17)=>`<svg aria-hidden="true" width="${size}" height="${size}
 const esc=v=>String(v??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))
 const icon=(act,label,key,cls='icon')=>`<button class="${cls}" data-act="${act}" title="${esc(label)}" aria-label="${esc(label)}">${ic(key,cls==='play'?15:17)}</button>`
 
-const pages={home:['工作台','dashboard'],skills:['Skill 版本库','layers'],tasks:['任务管理','task'],runs:['运行记录','chart'],datasets:['数据集','file'],rules:['评估设置','filter'],scores:['评分趋势','chart'],experiments:['对照实验','bars'],reviews:['发布审核','task'],mcp:['MCP 接入','plug'],env:['运行环境','cpu']}
+const pages = {}
+function labelPages(){Object.assign(pages, {home:[tr('工作台'),'dashboard'],skills:[tr('Skill 版本库'),'layers'],tasks:[tr('任务管理'),'task'],runs:[tr('运行记录'),'chart'],datasets:[tr('数据集'),'file'],rules:[tr('评估设置'),'filter'],scores:[tr('评分趋势'),'chart'],experiments:[tr('对照实验'),'bars'],reviews:[tr('发布审核'),'task'],mcp:[tr('MCP 接入'),'plug'],env:[tr('运行环境'),'cpu']})}
+labelPages()
 
 const sea=Array.from({length:22},(_,i)=>`<path d="M-25 ${110+i*4} Q 30 ${79+i*4} 105 ${124+i*3.4} T 260 ${72+i*6}" fill="none" stroke="#9287ec" opacity=".2"/>`).join('')
 $('sea').innerHTML=`<svg viewBox="0 0 220 188"><defs><linearGradient id="sail" x2=".4" y2="1"><stop stop-color="#a399f0"/><stop offset="1" stop-color="#7563dd"/></linearGradient></defs><circle cx="114" cy="72" r="42" fill="#eeebff"/><path d="M0 113 Q28 128 71 111T145 96T220 80V188H0Z" fill="#eeedfc"/><g stroke="#aaa1e9" stroke-linecap="round" fill="none"><path d="M32 60q5-1 8 4 2-6 7-7m5-10q4 0 6 3 2-4 5-4m96 11q5-1 8 4 2-6 7-7"/></g><path d="M72 98 113 39 105 98Z" fill="url(#sail)"/><path d="m111 98 6-49 23 49Z" fill="#b4aaf8"/><path d="M66 102h81l-14 12H78Z" fill="#6a5bcb"/><path d="M0 105Q42 90 104 115T220 103V188H0Z" fill="#f6f7fc"/>${sea}</svg>`
 $('serverArrow').innerHTML=ic('next',15);$('x').innerHTML=ic('x',20)
-$('tools').innerHTML=`<button class="search" data-act="search" aria-label="搜索">${ic('search',16)}<span class="hide-sm">搜索任务或 Skill</span><kbd class="hide-sm">⌘ K</kbd></button>${icon('help','使用说明','help')}`
+function renderTools(){
+ $('tools').innerHTML=`<button class="search" data-act="search" aria-label="${tr('搜索')}">${ic('search',16)}<span class="hide-sm">${tr('搜索任务或 Skill')}</span><kbd class="hide-sm">⌘ K</kbd></button>${icon('help',tr('使用说明'),'help')}`
 
+}
+renderTools()
 const segment=(id,labels,sel)=>`<div class="segments">${labels.map((v,i)=>`<button type="button" class="${sel==i?'chosen':''}" aria-pressed="${sel==i}" data-act="${id}:${i}">${v}</button>`).join('')}</div>`
 
 const timeString=d=>[d.getHours(),d.getMinutes(),d.getSeconds()].map(i=>('0'+i).slice(-2)).join(':')
@@ -80,7 +88,7 @@ function plot(){
  for(let i=1;i<a.length;i++){const dx=(X(i)-X(i-1))/3,y=Y(a[i]),last=Y(a[i-1])
  const m=j=>j<1||j>=a.length-1||((a[j]-a[j-1])*(a[j+1]-a[j])<=0)?0:(Y(a[j+1])-Y(a[j-1]))/6
  line+=' C '+(X(i-1)+dx)+' '+(last+m(i-1))+' '+(X(i)-dx)+' '+(y-m(i))+' '+X(i)+' '+y}
- function stamp(i){let d=new Date(overview[period].end*1000-(a.length-1-i)*3600000*(period?6:1));return i===a.length-1?'现在':period?(d.getMonth()+1)+'/'+d.getDate():timeString(d).slice(0,5)}
+ function stamp(i){let d=new Date(overview[period].end*1000-(a.length-1-i)*3600000*(period?6:1));return i===a.length-1?tr('现在'):period?(d.getMonth()+1)+'/'+d.getDate():timeString(d).slice(0,5)}
  const pts=period?[0,4,8,12,16,20,27]:[0,4,8,12,16,20,23]
  c.innerHTML=`<svg width="${w}" height="${h+25}" font-size="11" fill="#9196a8"><defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="#8670ff" stop-opacity=".26"/><stop offset="1" stop-color="#8e7bff" stop-opacity=".015"/></linearGradient></defs>
  ${Array.from({length:ticks+1},(_,i)=>{let v=i*limit/ticks,y=Y(v);return `<text x="0" y="${y+4}">${v}</text><path d="M${left} ${y} H${right}" stroke="#e9eaf1" stroke-dasharray="${v?'3 4':'0'}"/>`}).join('')}
@@ -89,7 +97,7 @@ function plot(){
  <circle cx="${right}" cy="${Y(a.at(-1))}" r="8" fill="#e9e4ff"/><circle cx="${right}" cy="${Y(a.at(-1))}" r="4.4" fill="#6b51e8" stroke="white" stroke-width="1.6"/><g id="mark"></g></svg><div id="tip" class="tip" hidden></div>`
  c.onpointermove=e=>{let i=Math.max(0,Math.min(a.length-1,Math.round((e.clientX-c.getBoundingClientRect().left-left)/(right-left)*(a.length-1))))
  $('mark').innerHTML=`<path d="M${X(i)} 6 V${h}" stroke="#b8adfb" stroke-dasharray="4 4"/><circle cx="${X(i)}" cy="${Y(a[i])}" r="5" fill="#735be8" stroke="white" stroke-width="2"/>`
- let tip=$('tip');tip.hidden=false;const end=overview[period].end*1000-(a.length-1-i)*3600000*(period?6:1);const start=end-3600000*(period?6:1);tip.textContent=new Date(start).toLocaleDateString()+' '+timeString(new Date(start)).slice(0,5)+'–'+timeString(new Date(end)).slice(0,5)+' · '+a[i]+' 次运行';tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,X(i)-tip.offsetWidth/2))+'px';tip.style.top=(Y(a[i])-10)+'px'}
+ let tip=$('tip');tip.hidden=false;const end=overview[period].end*1000-(a.length-1-i)*3600000*(period?6:1);const start=end-3600000*(period?6:1);tip.textContent=new Date(start).toLocaleDateString(locale)+' '+timeString(new Date(start)).slice(0,5)+'–'+timeString(new Date(end)).slice(0,5)+' · '+counted(a[i],'次运行');tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,X(i)-tip.offsetWidth/2))+'px';tip.style.top=(Y(a[i])-10)+'px'}
  c.onpointerleave=()=>{$('mark').innerHTML='';$('tip').hidden=true}
 }
 
@@ -98,11 +106,31 @@ function toast(msg){let t=$('toast');(drawer.open?drawer:document.body).appendCh
 const navIds={datasets:'evData',rules:'evRules',scores:'evScores',experiments:'evRuns',reviews:'evReviews',home:'overview',skills:'browse',tasks:'jobs',runs:'history',mcp:'connect',env:'environment'}
 const sectionNames={evaluation:'scores',home:'home',catalog:'skills',tasks:'tasks',runs:'runs',mcp:'mcp',env:'env'}
 let page='home', returnFocus, period=0, sheetId, taskFilter=0, runFilter=0, taskQuery='', templateFilter=''
-$('nav').innerHTML=Object.keys(pages).map(k=>(k==='home'?'<div class="caption">工作空间</div>':k==='datasets'?'<div class="caption">评测中心</div>':k==='mcp'?'<div class="caption">系统</div>':'')+
+$('nav').innerHTML=Object.keys(pages).map(k=>(k==='home'?`<div class="caption">${tr('工作空间')}</div>`:k==='datasets'?`<div class="caption">${tr('评测中心')}</div>`:k==='mcp'?`<div class="caption">${tr('系统')}</div>`:'')+
  '<button id="'+navIds[k]+'">'+ic(pages[k][1],18)+pages[k][0]+'</button>').join('')
-for(const id of ['start','new'])$(id).innerHTML=ic('plus',16)+'新建任务'
+function labelActions(){
+for(const id of ['start','new'])$(id).innerHTML=ic('plus',16)+tr('新建任务')
 $('pins').innerHTML=ic('filter')
-$('all').innerHTML='全部记录 '+ic('right',15)
+$('all').innerHTML=`${tr('全部记录')} `+ic('right',15)
+}
+labelActions()
+function changeLanguage(){
+ labelNames()
+ labelPages()
+ renderTools()
+ labelActions()
+ for(const [key,id] of Object.entries(navIds))$(id).lastChild.data=pages[key][0]
+ document.querySelectorAll('#nav .caption').forEach((node,i)=>{
+   node.textContent=tr(['工作空间','评测中心','系统'][i])
+ })
+ $('message').hidden=true
+ $('toast').hidden=true
+ if(!view){startDemo();return}
+ text('online',tr('服务在线'))
+ if(view==='home'){show('home');redraw();return}
+ if(view==='evaluation'){evaluation.translate();return}
+ $(navIds[page]).click()
+}
 for(const b of document.querySelectorAll('.heading button, .card button, #offline button'))b.classList.add('action')
 document.querySelector('.server').onclick=()=>environment().catch(e=>notify(e.message,true))
 function park(){
@@ -136,7 +164,7 @@ function panel(title,html='',foot='',modal=false){
  $('dc').scrollTop=0;$('x').focus({preventScroll:true})
 }
 function show(id){
- const titles={skillSheet:'Skill 详情',task:'任务详情',settings:'配置任务',detail:'运行详情'}
+ const titles={skillSheet:tr('Skill 详情'),task:tr('任务详情'),settings:tr('配置任务'),detail:tr('运行详情')}
  if(titles[id]){
   panel(titles[id]);sheetId=id;$(id).hidden=false;$('dc').append($(id))
   return
@@ -149,14 +177,14 @@ function show(id){
   if(b.id===navIds[page])b.setAttribute('aria-current','page')
   else b.removeAttribute('aria-current')
  }
- $('crumbs').innerHTML=icon('menu','切换导航','panel')+'<i class="sep"></i><span class="hide-xs">工作空间</span><span class="hide-xs">'+ic('next',13)+'</span><b>'+pages[page][0]+'</b>'
+ $('crumbs').innerHTML=icon('menu',tr('切换导航'),'panel')+`<i class="sep"></i><span class="hide-xs">${tr('工作空间')}</span><span class="hide-xs">`+ic('next',13)+'</span><b>'+pages[page][0]+'</b>'
  document.body.classList.remove('open');$('app').hidden=false;window.scrollTo(0,0)
  document.title=pages[page][0]+' · AgentPier'
 }
 const picker=(op,title,desc,data)=>'<button class="option" data-act="'+op+'">'+identity(data,title,desc)+ic('next',15)+'</button>'
 function templateName(name){
- return ({'atlas-answer':'地理知识问答','link-report':'网页链接解析','short-answer':'简短问答'})[name]||
- (name.startsWith('pier-version-probe-')?'网址解析验证':name)
+ return ({'atlas-answer':tr('地理知识问答'),'link-report':tr('网页链接解析'),'short-answer':tr('简短问答')})[name]||
+ (name.startsWith('pier-version-probe-')?tr('网址解析验证'):name)
 }
 function taskName(t){
  const title=t.title||templateName(t.name)
@@ -169,16 +197,16 @@ function identity(t,title,sub){
  return '<span class="tile '+color+'">'+ic(shape,20)+'</span><span class="grow"><b class="truncate">'+esc(title)+'</b><small class="truncate">'+esc(sub)+'</small></span>'
 }
 const stateBadge=r=>'<span class="state '+(r.status==='succeeded'?'ok':r.status==='failed'?'fail':'busy')+'">'+esc(names[r.status]||r.status)+'</span>'
-const sourceLabel=r=>{const [shape,title]=({http:['api','HTTP 调用'],manual:['play','手动运行'],timer:['clock','定时触发'],retry:['retry','重试']})[r.source]||['api',r.source]
+const sourceLabel=r=>{const [shape,title]=({http:['api',tr('HTTP 调用')],manual:['play',tr('手动运行')],timer:['clock',tr('定时触发')],retry:['retry',tr('重试')]})[r.source]||['api',r.source]
  return '<span class="row source">'+ic(shape,15)+esc(title)+'</span>'}
 function shortTime(t){
  if(!t)return '—'
  const d=new Date(t*1000),now=new Date()
- return (d.toDateString()===now.toDateString()?'今天 ':d.getMonth()+1+'/'+d.getDate()+' ')+timeString(d)
+ return (d.toDateString()===now.toDateString()?`${tr('今天')} `:d.getMonth()+1+'/'+d.getDate()+' ')+timeString(d)
 }
 function table(items,isTask=false){
- if(!items.length)return '<div class="empty">暂无匹配的'+(isTask?'任务':'运行记录')+'</div>'
- const cols=isTask?['任务名称','固定版本','触发周期','最近运行','操作']:['任务名称','版本','运行状态','触发方式','耗时','开始时间','']
+ if(!items.length)return '<div class="empty">'+(isTask?tr('暂无匹配的任务'):tr('暂无匹配的运行记录'))+'</div>'
+ const cols=isTask?[tr('任务名称'),tr('固定版本'),tr('触发周期'),tr('最近运行'),tr('操作')]:[tr('任务名称'),tr('版本'),tr('运行状态'),tr('触发方式'),tr('耗时'),tr('开始时间'),'']
  const cls=i=>(isTask?['','hide-xs','hide-sm','','']:['','hide-sm','','hide-xs','hide-xs','hide-sm',''])[i]
  const cells=(tag,values)=>values.map((v,i)=>'<'+tag+' class="'+cls(i)+'">'+v+'</'+tag+'>').join('')
  return '<table class="grid '+(isTask?'taskGrid':'runGrid')+'"><colgroup>'+cols.map((_,i)=>'<col class="'+cls(i)+'">').join('')+'</colgroup><thead><tr>'+cells('th',cols)+'</tr></thead><tbody>'+items.map(item=>{
@@ -186,9 +214,9 @@ function table(items,isTask=false){
   const op=isTask?'task:'+t.id:'detail:'+r.id
   const name='<button class="item" data-act="'+op+'">'+identity(t,taskName(t),item.name)+'</button>'
   const version='<button data-act="version:'+item.name+':'+item.remote+'" class="ver" title="'+esc(rev(item)+' · '+comparison(item))+'">v'+esc(item.version)+'</button>'
-  const extra=isTask?[!t.interval?'手动 / API':t.due?'每 '+t.interval+' 秒':'定时已暂停',r?stateBadge(r):'未运行',
-    '<div class="row">'+(piBlocked(t)?'':icon('edit:'+t.id,'配置','edit','icon hide-xs'))+icon('run:'+t.id,'打开任务','play','play')+'</div>']:
-    [stateBadge(r),sourceLabel(r),r.ended?Math.max(0,r.ended-r.created).toFixed(2)+' s':'—',shortTime(r.created),r.status==='failed'?'<button class="link" data-act="'+op+'">详情</button>':'<div class="chev">'+ic('next',16)+'</div>']
+  const extra=isTask?[!t.interval?tr('手动 / API'):t.due?`${tr('每')} `+t.interval+` ${tr('秒')}`:tr('定时已暂停'),r?stateBadge(r):tr('未运行'),
+    '<div class="row">'+(piBlocked(t)?'':icon('edit:'+t.id,tr('配置'),'edit','icon hide-xs'))+icon('run:'+t.id,tr('打开任务'),'play','play')+'</div>']:
+    [stateBadge(r),sourceLabel(r),r.ended?Math.max(0,r.ended-r.created).toFixed(2)+' s':'—',shortTime(r.created),r.status==='failed'?'<button class="link" data-act="'+op+`">${tr('详情')}</button>`:'<div class="chev">'+ic('next',16)+'</div>']
   return '<tr data-act="'+op+'">'+cells('td',[name,version,...extra])+'</tr>'
  }).join('')+'</tbody></table>'
 }
@@ -207,13 +235,13 @@ async function mcp(){
  $('receipt').hidden=true
  $('published').replaceChildren()
  const items=installed.filter(i=>i.remote).sort((a,b)=>a.name.localeCompare(b.name)||b.remote-a.remote)
- text('mcpCount','Langfuse 托管 '+items.length+' 个版本 · 已核验快照')
- if(!items.length)empty('published','上传首个 Skill 后在这里核验。')
+ text('mcpCount',`${tr('Langfuse 托管')} `+counted(items.length,'个版本 · 已核验快照'))
+ if(!items.length)empty('published',tr('上传首个 Skill 后在这里核验。'))
  for(const i of items){
-  entry('published',label(i),i.sha256.slice(0,16),btn('云端核验',async()=>{
+  entry('published',label(i),i.sha256.slice(0,16),btn(tr('云端核验'),async()=>{
    $('receipt').hidden=true
    const item=await api('/console/langfuse',{name:i.name,version:i.version,remote:i.remote})
-   if(item.sha256!==i.sha256)throw Error('云端摘要与执行快照不一致。')
+   if(item.sha256!==i.sha256)throw Error(tr('云端摘要与执行快照不一致。'))
    showReceipt(item)
   }))
  }
@@ -225,14 +253,14 @@ on('seeVersion',()=>selectRelease(receipt))
 $('publishFile').onsubmit=guard(async()=>{
  const file=$('skillFile').files[0]
  if(!file||!$('permit').checked||!(/\.zip$/i.test(file.name)||file.name==='SKILL.md')||file.size>4194304)
-  throw Error('请选择 SKILL.md 或不超过 4 MiB 的 ZIP。')
+  throw Error(tr('请选择 SKILL.md 或不超过 4 MiB 的 ZIP。'))
  $('receipt').hidden=true
  const kind=file.name==='SKILL.md'?'markdown':'zip'
  const version=val('release')
  const response=await fetch('/console/publish/'+kind+'/'+version,{method:'POST',headers:consoleHeaders,body:file})
- if(!response.ok)throw Error(({409:'版本已存在或发布待核实，请核对云端记录。',400:'请检查文件、版本号和 Skill 格式。'})[response.status]||'发布未确认，请先核对云端版本，勿换号重发。')
+ if(!response.ok)throw Error(({409:tr('版本已存在或发布待核实，请核对云端记录。'),400:tr('请检查文件、版本号和 Skill 格式。')})[response.status]||tr('发布未确认，请先核对云端版本，勿换号重发。'))
  const item=await response.json()
- if(!item.remote||item.version!==version)throw Error('版本回执无效。')
+ if(!item.remote||item.version!==version)throw Error(tr('版本回执无效。'))
  $('publishFile').reset()
  await mcp()
  showReceipt(item)
@@ -240,13 +268,13 @@ $('publishFile').onsubmit=guard(async()=>{
 for(const id of ['skillFile','release'])$(id).addEventListener('input',()=>{$('permit').checked=false;$('receipt').hidden=true})
 
 const taskBy=id=>tasks.find(t=>t.id===id)
-const rev=t=>t.numericOnly?'LF #'+t.remote:'v'+t.version+(t.remote?' · LF #'+t.remote:' · 未关联')
+const rev=t=>t.numericOnly?'LF #'+t.remote:'v'+t.version+(t.remote?' · LF #'+t.remote:` ${tr('· 未关联')}`)
 const label=t=>t.name+' · '+rev(t)
-const comparison=t=>{const skill=directory.find(s=>s.name===t.name);return skill?'云端最新 #'+skill.latest:'固定执行版本'}
+const comparison=t=>{const skill=directory.find(s=>s.name===t.name);return skill?tr('云端最新 #')+skill.latest:tr('固定执行版本')}
 const status=r=>badge(names[r.status]||r.status,r.status==='succeeded'?'':r.status==='failed'?'warn':'neutral')
 async function sync(){
  ;[info,tasks,runs,nodes,installed,defaults,overview]=await Promise.all(['/console/info','/tasks','/runs','/runners','/skills','/console/tasks','/console/overview'].map(p=>api(p)))
- text('online','服务在线')
+ text('online',tr('服务在线'))
 }
 
 let grouped=false,chosen=[]
@@ -255,14 +283,14 @@ function stats(){
  const {current,previous}=overview[period]
  const metrics=m=>[m.total,m.finished?100*m.success/m.finished:null,m.mean]
  const values=metrics(current),before=metrics(previous)
- const cards=['运行次数','成功率','平均耗时'].map((label,i)=>{
+ const cards=[tr('运行次数'),tr('成功率'),tr('平均耗时')].map((label,i)=>{
   const v=values[i],u=before[i]
   const change=v!=null&&u>0?(v/u-1)*100:null
-  const trend=change==null?'':('<em class="'+((change>0)===(i===2)&&change!==0?'negative':'')+'" title="较上个周期">'+(change===0?'':change>0?'↑':'↓')+Math.abs(change).toFixed(1)+'%</em>')
-  const val=v==null?'—':(i?v.toFixed(i):v.toLocaleString())+'<i>'+['','%',' s'][i]+'</i>'
+  const trend=change==null?'':('<em class="'+((change>0)===(i===2)&&change!==0?'negative':'')+`" title="${tr('较上个周期')}">`+(change===0?'':change>0?'↑':'↓')+Math.abs(change).toFixed(1)+'%</em>')
+  const val=v==null?'—':(i?v.toFixed(i):v.toLocaleString(locale))+'<i>'+['','%',' s'][i]+'</i>'
   return '<div class="metric"><span class="label">'+label+'</span><div class="row"><strong>'+val+'</strong>'+trend+'</div></div>'
  }).join('')
- $('trend').innerHTML='<div class="between"><h2>运行概览</h2>'+segment('period',['近 24 小时','近 7 天'],period)+'</div><div class="metrics">'+cards+'</div><div id="chart" class="plot" role="img" aria-label="运行次数变化趋势"></div>'
+ $('trend').innerHTML=`<div class="between"><h2>${tr('运行概览')}</h2>`+segment('period',[tr('近 24 小时'),tr('近 7 天')],period)+'</div><div class="metrics">'+cards+`</div><div id="chart" class="plot" role="img" aria-label="${tr('运行次数变化趋势')}"></div>`
  plot()
 }
 const pinKey='agentpier.quick.v1'
@@ -275,24 +303,24 @@ function favorites(){
  return [...new Set([...important,...recent])].slice(0,4)
 }
 function quick(){
- $('quickList').innerHTML=favorites().map(t=>'<div class="row quickitem"><button class="item grow" data-act="task:'+t.id+'">'+identity(t,taskName(t),t.name+' · v'+t.version)+'</button>'+icon('run:'+t.id,'运行 '+taskName(t),'play','play')+'</div>').join('')||'<div class="empty">还没有常用任务</div>'
+ $('quickList').innerHTML=favorites().map(t=>'<div class="row quickitem"><button class="item grow" data-act="task:'+t.id+'">'+identity(t,taskName(t),t.name+' · v'+t.version)+'</button>'+icon('run:'+t.id,`${tr('运行')} `+taskName(t),'play','play')+'</div>').join('')||`<div class="empty">${tr('还没有常用任务')}</div>`
 }
 function pinsEditor(){
- panel('管理常用任务','<p>最多选择 4 个任务，按选择顺序显示在本浏览器。</p><div class="choices" id="pinList"></div>','<button class="action" data-act="close">取消</button><button data-act="savepins" class="action primary" id="savePins">保存</button>',true)
+ panel(tr('管理常用任务'),`<p>${tr('最多选择 4 个任务，按选择顺序显示在本浏览器。')}</p><div class="choices" id="pinList"></div>`,`<button class="action" data-act="close">${tr('取消')}</button><button data-act="savepins" class="action primary" id="savePins">${tr('保存')}</button>`,true)
  paintChoices()
 }
 function paintChoices(){
- $('pinList').innerHTML=tasks.map(t=>'<button class="option '+(chosen.includes(t.id)?'selected':'')+'" data-act="toggle:'+t.id+'" aria-pressed="'+chosen.includes(t.id)+'">'+identity(t,taskName(t),label(t))+(chosen.includes(t.id)?ic('check'):'')+'</button>').join('')||'<div class="empty">请先新建任务</div>'
- text('savePins','保存（'+chosen.length+'/4）')
+ $('pinList').innerHTML=tasks.map(t=>'<button class="option '+(chosen.includes(t.id)?'selected':'')+'" data-act="toggle:'+t.id+'" aria-pressed="'+chosen.includes(t.id)+'">'+identity(t,taskName(t),label(t))+(chosen.includes(t.id)?ic('check'):'')+'</button>').join('')||`<div class="empty">${tr('请先新建任务')}</div>`
+ text('savePins',tr('保存（')+chosen.length+(locale==='en'?'/4)':'/4）'))
 }
 function recent(){
  const box=$('recent')
- text('group',grouped?'按时间':'按模板')
+ text('group',grouped?tr('按时间'):tr('按模板'))
  if(!grouped||!runs.length){box.innerHTML=table(runs.slice(0,6));return}
  const list=runs.slice(0,20)
  box.innerHTML=Array.from(new Set(list.map(r=>r.name))).map(name=>{
   const items=list.filter(r=>r.name===name)
-  return '<details><summary>'+esc(name)+' · '+items.length+' 次 <small>最近实际 '+esc(rev(items[0]))+' · '+comparison(items[0])+'</small></summary>'+table(items)+'</details>'
+  return '<details><summary>'+esc(name)+' · '+counted(items.length,'次')+` <small>${tr('最近实际')} `+esc(rev(items[0]))+' · '+comparison(items[0])+'</small></summary>'+table(items)+'</details>'
  }).join('')
 }
 function redraw(){
@@ -304,14 +332,14 @@ async function home(){const initial=view;await sync();if(view!==initial)return;s
 async function environment(){
  await sync();show('env')
  $('services').replaceChildren()
- entry('services','平台地址',location.origin,badge('在线'))
- entry('services','Temporal','工作流调度',badge(info.temporal?'已启用':'未启用'))
+ entry('services',tr('平台地址'),location.origin,badge(tr('在线')))
+ entry('services','Temporal',tr('工作流调度'),badge(info.temporal?tr('已启用'):tr('未启用')))
  for(const name of info.runners){
   const n=nodes.find(x=>x.name===name),live=n&&Date.now()/1000-n.seen<45
-  entry('services','Runner · '+name,n?'最近心跳 '+stamp(n.seen):'等待心跳',badge(live?'在线':'待确认',live?'':'neutral'))
+  entry('services','Runner · '+name,n?`${tr('最近心跳')} `+stamp(n.seen):tr('等待心跳'),badge(live?tr('在线'):tr('待确认'),live?'':'neutral'))
  }
- entry('services','Langfuse','运行观测与版本托管',badge(info.cloud?'已配置':'未配置',info.cloud?'':'neutral'))
- entry('services','Skill 版本库','已校验并缓存',badge(installed.length+' 个版本'))
+ entry('services','Langfuse',tr('运行观测与版本托管'),badge(info.cloud?tr('已配置'):tr('未配置'),info.cloud?'':'neutral'))
+ entry('services',tr('Skill 版本库'),tr('已校验并缓存'),badge(counted(installed.length,'个版本')))
 }
 function filter(){
  const q=val('filter').toLowerCase()
@@ -321,7 +349,7 @@ function filter(){
 }
 async function records(){
  await sync();show('runs')
- $('runFilters').innerHTML=segment('runFilter',['全部','成功','失败','运行中'],runFilter)+'<select id="runSkill" aria-label="筛选模板"><option value="">全部模板</option></select>'
+ $('runFilters').innerHTML=segment('runFilter',[tr('全部'),tr('成功'),tr('失败'),tr('运行中')],runFilter)+`<select id="runSkill" aria-label="${tr('筛选模板')}"><option value="">${tr('全部模板')}</option></select>`
  for(const n of new Set(installed.map(i=>i.name)))$('runSkill').append(new Option(n,n))
  $('runSkill').value=templateFilter
  $('runSkill').onchange=()=>{templateFilter=val('runSkill');filter()}
@@ -334,7 +362,7 @@ function paintTasks(){
 }
 async function jobs(){
  await sync();show('tasks')
- $('taskFilters').innerHTML=segment('taskFilter',['全部','定时任务','已暂停'],taskFilter)+'<div class="field">'+ic('search')+'<input id="taskQuery" placeholder="搜索任务或 Skill" aria-label="筛选任务"></div>'
+ $('taskFilters').innerHTML=segment('taskFilter',[tr('全部'),tr('定时任务'),tr('已暂停')],taskFilter)+'<div class="field">'+ic('search')+`<input id="taskQuery" placeholder="${tr('搜索任务或 Skill')}" aria-label="${tr('筛选任务')}"></div>`
  $('taskQuery').value=taskQuery
  $('taskQuery').oninput=()=>{taskQuery=val('taskQuery');paintTasks()}
  paintTasks()
@@ -348,24 +376,24 @@ function tabs(id,labels,ids,sel=0){
  }))
 }
 function taskTabs(){
- tabs('taskTabs',['运行参数','API 调用','运行历史'],['execute','taskApi','taskHistory'])
+ tabs('taskTabs',[tr('运行参数'),tr('API 调用'),tr('运行历史')],['execute','taskApi','taskHistory'])
  const list=runs.filter(r=>r.task===active.id)
- $('taskHistory').innerHTML=list.map(r=>'<button class="option" data-act="detail:'+r.id+'">'+stateBadge(r)+esc(shortTime(r.created))+' · '+esc(rev(r))+ic('next')+'</button>').join('')||'<div class="empty">最近 200 条中暂无运行记录</div>'
+ $('taskHistory').innerHTML=list.map(r=>'<button class="option" data-act="detail:'+r.id+'">'+stateBadge(r)+esc(shortTime(r.created))+' · '+esc(rev(r))+ic('next')+'</button>').join('')||`<div class="empty">${tr('最近 200 条中暂无运行记录')}</div>`
 }
-function detailTabs(){tabs('detailTabs',['运行结果','Langfuse 追踪'],['resultBlock','traceBlock'])}
+function detailTabs(){tabs('detailTabs',[tr('运行结果'),tr('Langfuse 追踪')],['resultBlock','traceBlock'])}
 
 function search(){
- panel('快速查找','<div class="field">'+ic('search')+'<input id="find" aria-label="搜索任务或 Skill" placeholder="搜索任务、Skill 或 Trace ID"></div><div id="results" class="results"></div>','',true)
+ panel(tr('快速查找'),'<div class="field">'+ic('search')+`<input id="find" aria-label="${tr('搜索任务或 Skill')}" placeholder="${tr('搜索任务、Skill 或 Trace ID')}"></div><div id="results" class="results"></div>`,'',true)
  const q=$('find')
  function refresh(){
-  const hits=tasks.map(t=>['task:'+t.id,taskName(t),'任务 · '+label(t)+' · '+t.id.slice(0,8),t])
-  for(const i of directory)hits.push(['version:'+i.name+':'+i.latest,i.name,'Skill · 最新 #'+i.latest,i])
-  if(q.value.trim())for(const r of runs)hits.push(['detail:'+r.id,taskName(taskBy(r.task)),'运行 · '+r.id,r])
-  $('results').innerHTML=hits.filter(h=>(h[1]+h[2]).toLowerCase().includes(q.value.toLowerCase().trim())).slice(0,24).map(h=>picker(...h)).join('')||'<div class="empty">未找到匹配内容</div>'
+  const hits=tasks.map(t=>['task:'+t.id,taskName(t),`${tr('任务 ·')} `+label(t)+' · '+t.id.slice(0,8),t])
+  for(const i of directory)hits.push(['version:'+i.name+':'+i.latest,i.name,tr('Skill · 最新 #')+i.latest,i])
+  if(q.value.trim())for(const r of runs)hits.push(['detail:'+r.id,taskName(taskBy(r.task)),`${tr('运行 ·')} `+r.id,r])
+  $('results').innerHTML=hits.filter(h=>(h[1]+h[2]).toLowerCase().includes(q.value.toLowerCase().trim())).slice(0,24).map(h=>picker(...h)).join('')||`<div class="empty">${tr('未找到匹配内容')}</div>`
  }
  q.oninput=refresh;q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('results').querySelector('button')?.click()}}
  refresh();q.focus()
- api('/console/catalog').then(items=>{if(q.isConnected){directory=items;refresh()}}).catch(()=>{if(q.isConnected)toast('Langfuse 暂不可用，仅搜索任务和运行记录')})
+ api('/console/catalog').then(items=>{if(q.isConnected){directory=items;refresh()}}).catch(()=>{if(q.isConnected)toast(tr('Langfuse 暂不可用，仅搜索任务和运行记录'))})
 }
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-act]')
@@ -375,7 +403,7 @@ document.addEventListener('click',async e=>{
  switch(op){
  case 'menu':document.body.classList.toggle(innerWidth<=1050?'open':'compact');requestAnimationFrame(plot);break
  case 'search':search();break
- case 'help':panel('使用说明','<h3>AgentPier</h3><p>⌘ / Ctrl + K 搜索任务、Skill 或 Trace ID，Esc 关闭面板。</p><p>从 MCP 接入上传获准的 Skill，再新建任务并选择固定版本。常用任务的播放按钮会先打开参数确认。</p><p>概览按创建时间统计。成功率按已结束次数计算，耗时包含排队和重试。历史 HTTP 记录没有区分页面与接口。</p>','',true);break
+ case 'help':panel(tr('使用说明'),`<h3>AgentPier</h3><p>${tr('⌘ / Ctrl + K 搜索任务、Skill 或 Trace ID，Esc 关闭面板。')}</p><p>${tr('从 MCP 接入上传获准的 Skill，再新建任务并选择固定版本。常用任务的播放按钮会先打开参数确认。')}</p><p>${tr('概览按创建时间统计。成功率按已结束次数计算，耗时包含排队和重试。历史 HTTP 记录没有区分页面与接口。')}</p>`,'',true);break
  case 'close':dismiss();break
  case 'period':period=Number(a);stats();break
  case 'skillFilter':skillFilter=Number(a);for(const option of b.parentElement.children){option.classList.toggle('chosen',option===b);option.setAttribute('aria-pressed',option===b?'true':'false')}paintSkills();break
@@ -393,7 +421,7 @@ document.addEventListener('click',async e=>{
  case 'toggle':
   if(chosen.includes(a))chosen=chosen.filter(id=>id!==a)
   else if(chosen.length<4)chosen.push(a)
-  else return toast('最多选择 4 个任务')
+  else return toast(tr('最多选择 4 个任务'))
   paintChoices();break
  case 'savepins':localStorage.setItem(pinKey,JSON.stringify(chosen));dismiss();quick();break
  }
@@ -421,66 +449,66 @@ function paintSkills(){
   const op='quality:'+name+':'+latest
   const fixed=Array.from(new Set(assigned.filter(t=>t.remote).map(t=>t.remote))).sort((a,b)=>b-a)
   return '<article class="panel skill" data-act="'+op+'"><div class="between"><button class="item grow" data-act="'+op+'">'+identity(item,templateName(name),name)+'</button></div>'+
-   '<div class="row badges"><span class="badge neutral">最新 #'+latest+'</span>'+(production?'<span class="badge">生产 #'+production+'</span>':'')+'</div>'+
-   '<p>'+(fixed.length?'任务使用 '+fixed.map(n=>'#'+n).join('、'):'暂无已绑定版本')+'</p>'+
-   '<footer class="between"><small>'+assigned.length+' 个任务</small><button class="link" data-act="version:'+name+':'+latest+'">查看版本 '+ic('right',15)+'</button></footer></article>'
+   `<div class="row badges"><span class="badge neutral">${tr('最新 #')}`+latest+'</span>'+(production?`<span class="badge">${tr('生产 #')}`+production+'</span>':'')+'</div>'+
+   '<p>'+(fixed.length?`${tr('任务使用')} `+fixed.map(n=>'#'+n).join(locale==='en'?', ':'、'):tr('暂无已绑定版本'))+'</p>'+
+   '<footer class="between"><small>'+counted(assigned.length,'个任务')+`</small><button class="link" data-act="version:`+name+':'+latest+`">${tr('查看版本')} `+ic('right',15)+'</button></footer></article>'
  }).join('')
- $('skillCards').innerHTML=cards||'<div class="panel empty">'+(directory.length?'未找到匹配的 Skill':'Langfuse 中还没有 Skill')+'</div>'
+ $('skillCards').innerHTML=cards||'<div class="panel empty">'+(directory.length?tr('未找到匹配的 Skill'):tr('Langfuse 中还没有 Skill'))+'</div>'
 }
 async function catalog(){
  const generation=++directoryGeneration
  show('catalog')
- text('catalogStatus','正在读取 Langfuse…')
+ text('catalogStatus',tr('正在读取 Langfuse…'))
  $('skillFilters').replaceChildren();$('skillCards').replaceChildren()
  try{
   const [items]=await Promise.all([api('/console/catalog'),sync()])
   if(generation!==directoryGeneration||view!=='catalog')return
   directory=items
-  text('catalogStatus','Langfuse · '+items.length+' 个 Skill')
-  $('skillFilters').innerHTML=segment('skillFilter',['全部','已部署','未部署'],skillFilter)+'<div class="field">'+ic('search')+'<input id="skillQuery" placeholder="搜索名称或 Skill" aria-label="筛选 Skill"></div>'
+  text('catalogStatus','Langfuse · '+counted(items.length,'个 Skill'))
+  $('skillFilters').innerHTML=segment('skillFilter',[tr('全部'),tr('已部署'),tr('未部署')],skillFilter)+'<div class="field">'+ic('search')+`<input id="skillQuery" placeholder="${tr('搜索名称或 Skill')}" aria-label="${tr('筛选 Skill')}"></div>`
   $('skillQuery').value=skillQuery
   $('skillQuery').oninput=()=>{skillQuery=val('skillQuery');paintSkills()}
   paintSkills()
  }catch(err){
   if(generation===directoryGeneration&&view==='catalog'){
-   text('catalogStatus','无法读取 Langfuse 目录，请检查运行环境。已部署任务可继续运行。')
-   $('skillCards').append(btn('重新加载',catalog))
+   text('catalogStatus',tr('无法读取 Langfuse 目录，请检查运行环境。已部署任务可继续运行。'))
+   $('skillCards').append(btn(tr('重新加载'),catalog))
   }
  }
 }
 async function chooseSkill(){
- panel('新建任务','<p>正在读取 Langfuse…</p>')
+ panel(tr('新建任务'),`<p>${tr('正在读取 Langfuse…')}</p>`)
  const generation=watch
  try{
   const [items]=await Promise.all([api('/console/catalog'),sync()])
   if(generation!==watch)return
   directory=items
-  panel('新建任务','<h2>选择 Skill</h2><div class="choices">'+(items.map(item=>
-    picker('select:'+item.name+':'+item.latest,templateName(item.name),item.name+' · 最新 #'+item.latest,item)
-  ).join('')||'<p>还没有可用的 Skill。</p>')+'</div>','<button class="action" data-act="upload">从 Codex 上传</button>')
+  panel(tr('新建任务'),`<h2>${tr('选择 Skill')}</h2><div class="choices">`+(items.map(item=>
+    picker('select:'+item.name+':'+item.latest,templateName(item.name),item.name+` ${tr('· 最新 #')}`+item.latest,item)
+  ).join('')||`<p>${tr('还没有可用的 Skill。')}</p>`)+'</div>',`<button class="action" data-act="upload">${tr('从 Codex 上传')}</button>`)
  }catch(err){
-  if(generation===watch)panel('新建任务','<p>无法读取 Langfuse 目录，请检查运行环境。</p>','<button class="action" data-act="choose">重试</button>')
+  if(generation===watch)panel(tr('新建任务'),`<p>${tr('无法读取 Langfuse 目录，请检查运行环境。')}</p>`,`<button class="action" data-act="choose">${tr('重试')}</button>`)
  }
 }
 function selectRelease(item,creating=false){
  const {name,remote}=item
- if(!remote)throw Error('此记录没有 Langfuse 版本编号。')
+ if(!remote)throw Error(tr('此记录没有 Langfuse 版本编号。'))
  show('skillSheet')
- text('dt',creating?'新建任务':'Skill 详情')
+ text('dt',creating?tr('新建任务'):tr('Skill 详情'))
  $('skillIdentity').innerHTML=identity(item,templateName(name),name)
  $('releaseList').replaceChildren()
  $('releaseInfo').hidden=true
  $('contents').hidden=true
  currentRelease=null
  $('df').replaceChildren()
- if(creating)$('df').append(btn('上一步',chooseSkill))
+ if(creating)$('df').append(btn(tr('上一步'),chooseSkill))
  $('df').append($('deploy'))
  $('deploy').disabled=true
  const generation=watch
  const first=directory.find(x=>x.name===name)?.latest
  const start=first&&first>=remote&&first-remote<10?first:remote
  async function load(before){
-  const loading=el('p','正在读取 Langfuse 版本…')
+  const loading=el('p',tr('正在读取 Langfuse 版本…'))
   $('releaseList').append(loading)
   try{
    const data=await api('/console/catalog/'+name+'/'+before)
@@ -491,20 +519,20 @@ function selectRelease(item,creating=false){
     row.className='option release'
     row.dataset.remote=version.remote
     const used=tasks.filter(t=>t.name===name&&t.remote===version.remote)
-    row.innerHTML='<span class="radio"></span><span class="grow"><b>'+esc(rev(version))+'</b><small>'+used.length+' 个固定任务</small></span>'+
-     (version.latest?'<span class="badge neutral">最新</span>':'')+(version.production?'<span class="badge">生产</span>':'')
+    row.innerHTML='<span class="radio"></span><span class="grow"><b>'+esc(rev(version))+'</b><small>'+counted(used.length,'个固定任务')+`</small></span>`+
+     (version.latest?`<span class="badge neutral">${tr('最新')}</span>`:'')+(version.production?`<span class="badge">${tr('生产')}</span>`:'')
     $('releaseList').append(row)
     if(version.remote===remote&&!currentRelease)pick(version,row)
    }
-   if(before===start&&!currentRelease)$('releaseList').prepend(el('p','所选版本已不可用，请重新选择。'))
+   if(before===start&&!currentRelease)$('releaseList').prepend(el('p',tr('所选版本已不可用，请重新选择。')))
    if(data.before){
-    const more=btn('更早版本',()=>{more.remove();return load(data.before)})
+    const more=btn(tr('更早版本'),()=>{more.remove();return load(data.before)})
     $('releaseList').append(more)
    }
   }catch(err){
    if(generation!==watch)return
    loading.remove()
-   const retry=btn('读取失败，点击重试',()=>{retry.remove();return load(before)})
+   const retry=btn(tr('读取失败，点击重试'),()=>{retry.remove();return load(before)})
    $('releaseList').append(retry)
   }
  }
@@ -519,28 +547,28 @@ function pick(item,row){
  $('releaseInfo').hidden=false
  $('contents').hidden=true
  text('selection',rev(item))
- text('deploy','部署此版本')
+ text('deploy',tr('部署此版本'))
  $('deploy').disabled=!!$('deploy').busy
  const list=tasks.filter(t=>t.name===item.name&&t.remote===item.remote)
- $('selection').append(' ',btn('质量评测',()=>evaluation.open('skills',item.name,item.remote)))
+ $('selection').append(' ',btn(tr('质量评测'),()=>evaluation.open('skills',item.name,item.remote)))
  $('linked').replaceChildren(...list.map(t=>btn(taskName(t),()=>openTask(t))))
  $('bound').hidden=!list.length
- text('boundCount','关联任务（'+list.length+'）')
+ text('boundCount',tr('关联任务（')+list.length+(locale==='en'?')':'）'))
  $('bound').open=false
 }
 async function verified(){
  const item=currentRelease,gen=watch,seq=selectionGeneration
- const check=()=>{if(gen!==watch||seq!==selectionGeneration||!item)throw Error('版本选择已变化，请重试。')}
+ const check=()=>{if(gen!==watch||seq!==selectionGeneration||!item)throw Error(tr('版本选择已变化，请重试。'))}
  check()
  const bound=await api('/console/langfuse',{name:item.name,version:item.version,remote:item.remote})
  check()
- if(bound.name!==item.name||bound.remote!==item.remote||bound.version!==item.version)throw Error('云端返回版本不一致。')
+ if(bound.name!==item.name||bound.remote!==item.remote||bound.version!==item.version)throw Error(tr('云端返回版本不一致。'))
  const pkg=await api('/console/package/'+item.name+'/'+item.version)
  const bytes=Uint8Array.from(atob(pkg.archive),x=>x.charCodeAt(0))
  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
  check()
  if(pkg.version!==item.version||pkg.name!==item.name||pkg.sha256!==bound.sha256||
-    Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')!==bound.sha256)throw Error('文件校验失败，已停止。')
+    Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')!==bound.sha256)throw Error(tr('文件校验失败，已停止。'))
  return {...pkg,bytes,remote:item.remote,numericOnly:item.numericOnly}
 }
 on('preview',async()=>{
@@ -556,8 +584,8 @@ on('download',async()=>{
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 })
 on('deploy',async()=>{
- text('deploy','正在校验…')
- try{configure(await verified())}finally{text('deploy','部署此版本')}
+ text('deploy',tr('正在校验…'))
+ try{configure(await verified())}finally{text('deploy',tr('部署此版本'))}
 })
 on('library',catalog)
 on('copySample',()=>copy($('sample').textContent))
@@ -565,7 +593,7 @@ function defaultInput(field,id){
  const v=defaults[id]?.input
  $(field).value=typeof v==='string'?v:JSON.stringify(v, null,2)??''
  $(field).readOnly=v!==undefined&&typeof v!=='string'
- $(field).title=$(field).readOnly?'结构化参数保留原值':''
+ $(field).title=$(field).readOnly?tr('结构化参数保留原值'):''
 }
 function payload(id,field,url){
  const data={}
@@ -598,12 +626,12 @@ function configure(pkg,t){
  if(!t&&pkg.remote)api('/console/evaluation').then(r=>{
    if(editing||pin.sha256!==pkg.sha256)return
    approved=r.datasets.filter(d=>d.items.every(x=>typeof x.input?.url==='string'&&typeof x.input.input==='string'))
-   $('piDataset').replaceChildren(...approved.map(d=>new Option(d.name+' · '+d.items.length+' 条 · '+d.id.slice(0,8),d.id)))
+   $('piDataset').replaceChildren(...approved.map(d=>new Option(d.name+' · '+counted(d.items.length,'条 ·')+` `+d.id.slice(0,8),d.id)))
    $('piSetup').hidden=!approved.length
  }).catch(()=>{})
  pin={name:pkg.name,version:pkg.version,sha256:pkg.sha256,remote:pkg.remote??null};editing=t?.id
- show('settings');$('taskTitle').value=t?(t.title||taskName(t)):templateName(pkg.name);text('settingTitle',t?'修改任务配置':'配置新任务');text('pin','固定 '+label(pkg))
- text('save',t?'保存修改':'创建任务')
+ show('settings');$('taskTitle').value=t?(t.title||taskName(t)):templateName(pkg.name);text('settingTitle',t?tr('修改任务配置'):tr('配置新任务'));text('pin',`${tr('固定')} `+label(pkg))
+ text('save',t?tr('保存修改'):tr('创建任务'))
  $('runner').disabled=!!t;options('runner',info.runners);$('runner').value=t?.runner||info.runners[0]
  $('attempts').value=t?.max_attempts||3;$('interval').value=t?.interval||0
  $('url').value=defaults[editing]?.url||'';defaultInput('input',editing);$('url').required=!!defaults[editing]?.url||!t||Number(val('interval'))>0
@@ -613,22 +641,22 @@ $('config').onsubmit=guard(async()=>{
  if(!editing&&$('piEnabled').checked){
    cfg.pi={confirm:true,dataset:val('piDataset'),limit:Number(val('piBudget'))}
    cfg.defaults=approved.find(d=>d.id===cfg.pi.dataset).items[Number(val('piSample'))].input
-   if(cfg.defaults.url!==$('url').value||cfg.defaults.input!==$('input').value)throw Error('默认输入必须与授权样本一致')
-   if(!confirm('确认允许百炼处理该数据集的输入和当前 Skill 指令？总额度 '+cfg.pi.limit+' 次。'))return
+   if(cfg.defaults.url!==$('url').value||cfg.defaults.input!==$('input').value)throw Error(tr('默认输入必须与授权样本一致'))
+   if(!confirm(`${tr('确认允许百炼处理该数据集的输入和当前 Skill 指令？总额度')} `+cfg.pi.limit+(locale==='en'?'.':' 次。')))return
  }
  let id=editing
  if(id)await api('/tasks/'+id+'/settings',cfg)
  else{const task=await api('/tasks',{...pin,...cfg});id=task.id;keys.set(id,task.token)}
- panel(editing?'配置已更新':'任务已创建','<p>正在刷新任务列表…</p>')
+ panel(editing?tr('配置已更新'):tr('任务已创建'),`<p>${tr('正在刷新任务列表…')}</p>`)
  const generation=watch
  try{await sync();redraw()}catch{
-  if(generation===watch){text('dc','保存成功，列表刷新失败，请勿重复提交。');if(keys.has(id))$('df').append(btn('复制调用凭据',()=>copy(keys.get(id))));$('df').append(btn('刷新任务列表',jobs))}
+  if(generation===watch){text('dc',tr('保存成功，列表刷新失败，请勿重复提交。'));if(keys.has(id))$('df').append(btn(tr('复制调用凭据'),()=>copy(keys.get(id))));$('df').append(btn(tr('刷新任务列表'),jobs))}
   return
  }
  if(generation!==watch)return
- openTask(taskBy(id));notify(editing?'配置已更新。':'任务已创建，请及时复制调用凭据。')
+ openTask(taskBy(id));notify(editing?tr('配置已更新。'):tr('任务已创建，请及时复制调用凭据。'))
 })
-function policy(t){return (t.pi?(t.pi.model?'Pi · '+t.pi.model+' · 剩余 '+t.pi.remaining+' 次 · ':t.pi.remaining?'Pi 授权已失效，请重新部署 · ':'Pi · 额度已用完 · '):'')+t.runner+' · 最多 '+t.max_attempts+' 次 · '+(!t.interval?'仅手动和 API':('每 '+t.interval+' 秒 · '+(t.due?'下次 '+stamp(t.due):'已暂停')))}
+function policy(t){return (t.pi?(t.pi.model?'Pi · '+t.pi.model+` ${tr('· 剩余')} `+counted(t.pi.remaining,'次 ·')+` `:t.pi.remaining?`${tr('Pi 授权已失效，请重新部署 ·')} `:`${tr('Pi · 额度已用完 ·')} `):'')+t.runner+` ${tr('· 最多')} `+t.max_attempts+(locale==='en'?(t.max_attempts===1?' attempt · ':' attempts · '):' 次 · ')+(!t.interval?tr('仅手动和 API'):(`${tr('每')} `+t.interval+` ${tr('秒 ·')} `+(t.due?`${tr('下次')} `+stamp(t.due):tr('已暂停'))))}
 const piBlocked=t=>!!t?.pi&&(!t.pi.remaining||!t.pi.model)
 on('redeploy',()=>selectRelease(active,true))
 function openTask(t){
@@ -637,19 +665,19 @@ function openTask(t){
  $('redeploy').hidden=!blocked
  $('edit').disabled=blocked
  $('pause').disabled=blocked&&!t.due
- text('call',blocked?'请重新部署后再运行':'立即运行')
+ text('call',blocked?tr('请重新部署后再运行'):tr('立即运行'))
  $('piRun').checked=false;$('piConsent').hidden=true
  active=t;show('task');api('/console/evaluation').then(r=>{if(active===t)$('piConsent').hidden=!!t.pi||!r.pi||t.runner!=='local'||t.mode==='url'}).catch(()=>{});taskTabs();text('taskName',taskName(t)+' · '+rev(t));text('policy',policy(t))
  text('endpoint',location.origin+'/tasks/'+t.id+'/run')
- $('copyKey').hidden=!keys.has(t.id);$('pause').hidden=!t.interval;text('pause',t.due?'暂停定时':'恢复定时')
+ $('copyKey').hidden=!keys.has(t.id);$('pause').hidden=!t.interval;text('pause',t.due?tr('暂停定时'):tr('恢复定时'))
  $('target').value=defaults[t.id]?.url||'';defaultInput('question',t.id)
- text('tokenNote',keys.has(t.id)?'调用凭据仅本次创建后可复制，刷新后无法取回。':'请使用创建任务时保存的凭据。')
- text('example','Authorization: Bearer <任务凭据>\nContent-Type: application/json\n\n'+JSON.stringify({url:val('target')||'https://example.org',input:defaults[t.id]?.input??''},null,2))
+ text('tokenNote',keys.has(t.id)?tr('调用凭据仅本次创建后可复制，刷新后无法取回。'):tr('请使用创建任务时保存的凭据。'))
+ text('example',`Authorization: Bearer <${tr('任务凭据')}>\nContent-Type: application/json\n\n`+JSON.stringify({url:val('target')||'https://example.org',input:defaults[t.id]?.input??''},null,2))
 }
 on('pause',async()=>{const t=active;await api('/tasks/'+t.id+(t.due?'/pause':'/resume'),{});await sync();redraw();openTask(taskBy(t.id))})
 on('edit',()=>configure(active,active));on('cancel',dismiss)
 $('execute').onsubmit=guard(async()=>{if(piBlocked(active))return;const result=await api('/console/run/'+active.id,{...payload(active.id,'question','target'),...($('piRun').checked?{agentpier_pi:'qwen4-35b-a3b'}:{})},crypto.randomUUID());await details(result.id)})
-async function copy(v){await navigator.clipboard.writeText(v);notify('已复制到剪贴板。')}
+async function copy(v){await navigator.clipboard.writeText(v);notify(tr('已复制到剪贴板。'))}
 on('copy',()=>copy($('endpoint').textContent));on('copyKey',()=>copy(keys.get(active.id)))
 on('copyTrace',()=>copy(rid))
 async function details(id){
@@ -665,37 +693,37 @@ async function observe(gen,count=0){
  if(gen!==watch)return
  $('toTask').onclick=()=>openTask(taskBy(r.task))
  $('answer').classList.toggle('error',r.status==='failed')
- text('resultTitle',taskName(taskBy(r.task))+' · '+r.name);text('runMeta','实际 '+rev(r)+' · '+comparison(r)+' · '+stamp(r.created)+' · '+r.runner+' · '+r.source+' · '+r.sha256.slice(0,12))
+ text('resultTitle',taskName(taskBy(r.task))+' · '+r.name);text('runMeta',`${tr('实际')} `+rev(r)+' · '+comparison(r)+' · '+stamp(r.created)+' · '+r.runner+' · '+r.source+' · '+r.sha256.slice(0,12))
  $('outcome').replaceChildren(status(r));text('request',JSON.stringify(r.input,null,2))
- text('answer',r.result?.text|| (r.result?JSON.stringify(r.result,null,2):r.status==='failed'?'执行失败，请检查尝试记录。':'等待执行结果…'))
+ text('answer',r.result?.text|| (r.result?JSON.stringify(r.result,null,2):r.status==='failed'?tr('执行失败，请检查尝试记录。'):tr('等待执行结果…')))
  $('attemptLog').replaceChildren()
- for(const a of r.attempts)entry('attemptLog','第 '+a.attempt+' 次',stamp(a.started)+' · '+(a.ended?Math.round(1000*(a.ended-a.started))+' ms':'执行中')+(a.error?' · '+a.error:''),status(a))
+ for(const a of r.attempts)entry('attemptLog',attemptLabel(a.attempt),stamp(a.started)+' · '+(a.ended?Math.round(1000*(a.ended-a.started))+' ms':tr('执行中'))+(a.error?' · '+a.error:''),status(a))
  const done=['failed','succeeded'].includes(r.status)
  const known=runs.find(x=>x.id===r.id)
  if(!known||known.status!==r.status){await sync();redraw();if(gen!==watch)return}
  const cannotRetry=r.input?.agentpier_pi||piBlocked(taskBy(r.task))
  $('again').hidden=r.status!=='failed'||!!cannotRetry
- if(r.status==='failed'&&cannotRetry)text('answer',r.input?.agentpier_pi?'执行失败。单次授权不可重试，请打开任务重新确认。':'执行失败。Pi 额度已用完或授权失效，请打开任务重新部署。')
+ if(r.status==='failed'&&cannotRetry)text('answer',r.input?.agentpier_pi?tr('执行失败。单次授权不可重试，请打开任务重新确认。'):tr('执行失败。Pi 额度已用完或授权失效，请打开任务重新部署。'))
  let pending=!done||r.observation==='pending'
  text('cloud',names[r.observation]||r.observation)
  if(r.observation==='sent'){
  const data=await api('/traces/'+rid)
  if(gen!==watch)return
- text('cloud',({verified:'云端已核验',waiting:'已发送，等待云端',off:'未配置',error:'回读失败'})[data.state])
+ text('cloud',({verified:tr('云端已核验'),waiting:tr('已发送，等待云端'),off:tr('未配置'),error:tr('回读失败')})[data.state])
  $('spans').replaceChildren()
  for(const x of data.spans.sort((a,b)=>a.name==='agentpier.execute'?-1:b.name==='agentpier.execute'?1:0))
- entry('spans',x.name,x.id+' · '+x.level+' · '+(x.endTime?(Date.parse(x.endTime)-Date.parse(x.startTime))+' ms':'记录中'))
+ entry('spans',x.name,x.id+' · '+x.level+' · '+(x.endTime?(Date.parse(x.endTime)-Date.parse(x.startTime))+' ms':tr('记录中')))
  pending=data.state==='waiting'
  }
  if(pending&&count<35)timer=setTimeout(()=>observe(gen,count+1),Math.min(800+count*400,4500))
- }catch(e){if(gen===watch)notify(e.message+' 可重新核验原记录。',true)}
+ }catch(e){if(gen===watch)notify(e.message+` ${tr('可重新核验原记录。')}`,true)}
 }
 on('readback',()=>observe(++watch));on('again',async()=>details((await api('/runs/'+rid+'/retry',{},crypto.randomUUID())).id))
 async function startDemo(){
  $('offline').hidden=true
  try{await home()}catch(e){
-  text('reason',e instanceof TypeError?'无法连接平台服务，恢复后请重试。':e.message)
-  text('online','连接失败');$('offline').hidden=false
+  text('reason',e instanceof TypeError?tr('无法连接平台服务，恢复后请重试。'):e.message)
+  text('online',tr('连接失败'));$('offline').hidden=false
  }
 }
 on('retryDemo',startDemo)
