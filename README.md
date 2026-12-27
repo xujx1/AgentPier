@@ -1,10 +1,12 @@
-# AgentPier
+# AgentPier — Turn Skills into APIs.
 
-`Agent Skills` · `MCP` · `Langfuse` · `Temporal` · `Pi` · `Qwen` · `Docker Compose`
+把在 Codex 里写好的 Skill 部署成一个 HTTP API。应用可以直接调用它，你也可以设置定时任务，或在工作台手动运行。
 
-**把 Codex 写好的 Skill 变成可调用、可定时运行、可比较版本效果的任务。**
+1. **发布与部署**　通过 MCP 将 Skill 上传到 Langfuse，选定版本创建任务，获得调用地址和凭据。发布新版不会影响已有任务。
+2. **运行与追踪**　用 `POST /tasks/{task_id}/run` 触发任务。Temporal 负责调度，启用 Pi 后可调用百炼模型。打开 Langfuse Trace，查看这次运行用了哪个版本。
+3. **评测与升级**　开启自动评分后，工作台会从 Langfuse 读回分数，绘制趋势折线图。将代表性样本加入数据集，用同一组样本对比新旧版本，再将候选版本提交审核。
 
-AgentPier 是可自行部署的 **AI Agent 运行与评测平台**。一个 Docker 服务集成工作台、Temporal 调度和 Pi 执行引擎。Langfuse 托管 Skill 版本、追踪每次执行并保存评分。发布新版前，用同一套样本比较两版表现。
+一个 Docker 服务即可自托管工作台、Temporal 和 Pi。
 
 [快速启动](#快速启动) · [完整流程](#从开发到审核) · [评分与实验](#如何判断新版值得发布) · [Apache-2.0](LICENSE) · [0.1.0](CHANGELOG.md)
 
